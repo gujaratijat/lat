@@ -21,6 +21,9 @@ body::before,body::after{content:'';position:fixed;pointer-events:none;z-index:-
 body::before{inset:-6%;animation:drift 24s ease-in-out infinite alternate;background:radial-gradient(circle at 8% 14%,rgba(200,150,46,.14),transparent 26%),radial-gradient(circle at 92% 10%,rgba(56,189,248,.11),transparent 28%),radial-gradient(circle at 88% 88%,rgba(31,58,115,.12),transparent 30%),radial-gradient(circle at 10% 92%,rgba(139,92,246,.08),transparent 26%)}
 body::after{inset:0;opacity:.55;background:radial-gradient(circle,rgba(31,58,115,.38) 1.4px,transparent 1.8px) 0 0/22px 22px;-webkit-mask-image:radial-gradient(ellipse 34% 28% at 2% 30%,#000,transparent),radial-gradient(ellipse 34% 28% at 98% 75%,#000,transparent);mask-image:radial-gradient(ellipse 34% 28% at 2% 30%,#000,transparent),radial-gradient(ellipse 34% 28% at 98% 75%,#000,transparent)}
 @keyframes drift{to{transform:translate3d(2%,2%,0) scale(1.08)}}
+/* header: naam aur teacher/number bade */
+
+
 /* app bar */
 .appbar-in{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:1200px;margin:0 auto;padding:0 14px}
 .appbar{position:sticky;top:0;z-index:40;padding:8px 0;padding-top:max(8px,env(safe-area-inset-top));background:rgba(255,255,255,.93);backdrop-filter:blur(10px);border-bottom:3px solid var(--accent);box-shadow:var(--e1)}
@@ -182,4 +185,11 @@ body.eye #eye-ov{opacity:var(--eye,.15)}
   body>*:not(#print-sheet){display:none!important}
   #print-sheet{display:block!important}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.brand h1{font-size:24px;white-space:normal;line-height:1.15}
+.brand p{font-size:15px;font-weight:500;white-space:normal;color:#39445c}
+@media(min-width:640px){
+  .brand h1{font-size:34px}
+  .brand p{font-size:17px}
+  .logo-img{height:72px}
 }
