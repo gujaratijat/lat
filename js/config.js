@@ -5,7 +5,7 @@ window.CFG = {
   /* LOGO: paste the PUBLIC URL of your logo image here.
      How: Supabase -> Storage -> bucket (Public) -> upload logo -> click file -> 'Get URL'. The same logo is used in the header and in printed reports. */
   
-  LOGO:'https://supabase.com/dashboard/project/tnlaaamyepwdvylgispj/storage/files/buckets/media?preview=bharat_logo.png',
+  LOGO:'https://tnlaaamyepwdvylgispj.supabase.co/storage/v1/object/public/media/bharat_logo.png',
   
   ORG:'Bharat Education Center', TEACHER:'Chetan Soni', PHONE:'+91 99986 42506',
   SLOGAN:'Learn daily. Revise on schedule. Grow every day.'
