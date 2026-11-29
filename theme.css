@@ -189,7 +189,7 @@ body.eye #eye-ov{opacity:var(--eye,.15)}
 .brand h1{font-size:24px;white-space:normal;line-height:1.15}
 .brand p{font-size:15px;font-weight:500;white-space:normal;color:#39445c}
 @media(min-width:640px){
-  .brand h1{font-size:34px}
-  .brand p{font-size:17px}
-  .logo-img{height:72px}
+  .brand h1{font-size:26px}
+  .brand p{font-size:14px}
+  .logo-img{height:64px}
 }
