@@ -1,19 +1,209 @@
 /* t-reports.js - Teacher > Reports (filters, table, A4 print, A4 Excel, report card) and Retakes */
 const TR = {
   all:[], stu:[], f:{ test:'', student:'', batch:'', status:'', from:'', to:'', hide:true }, shown:[],
+  resetFilters(){
+
+ this.f = {
+  test:'',
+  student:'',
+  batch:'',
+  status:'',
+  from:'',
+  to:'',
+  hide:true
+ };
+
+ App.render();
+
+}
   async render(){
     [this.all, this.stu] = await Promise.all([DB.get('results', { order:'created_at', asc:false, limit:3000 }), DB.get('students', { cols:'name,batch,approved' })]);
     const mapB = {}; this.stu.forEach(s => mapB[keyName(s.name)] = s.batch || 'General'); this.all.forEach(r => r.batch = mapB[keyName(r.student_name)] || 'General');
     const f = this.f;
-    return head('Reports', 'Test results', `<button class="btn ok sm" onclick="TR.exportX()">Export Excel (A4)</button><button class="btn f sm" onclick="TR.print()">Print A4</button>`) +
-      `<div class="card"><div class="gridf">
-        <label class="fld"><span>Test</span><select id="rf-test" onchange="TR.set()"><option value="">All tests</option>${opts(uniq(this.all.map(r => r.test_name)), f.test)}</select></label>
-        <label class="fld"><span>Student</span><select id="rf-student" onchange="TR.set()"><option value="">All students</option>${opts(uniq(this.all.map(r => r.student_name)).sort(), f.student)}</select></label>
-        <label class="fld"><span>Batch</span><select id="rf-batch" onchange="TR.set()"><option value="">All batches</option>${opts(uniq(this.all.map(r => r.batch)).sort(), f.batch)}</select></label>
-        <label class="fld"><span>Status</span><select id="rf-status" onchange="TR.set()"><option value="">All</option>${opts(['PASS', 'FAIL'], f.status)}</select></label>
-        <label class="fld"><span>From</span><input id="rf-from" type="date" value="${f.from}" onchange="TR.set()"></label><label class="fld"><span>To</span><input id="rf-to" type="date" value="${f.to}" onchange="TR.set()"></label>
-        <label class="fld"><span>&nbsp;</span><label class="chip"><input id="rf-hide" type="checkbox" ${f.hide ? 'checked' : ''} onchange="TR.set()"> Hide practice</label></label></div></div>
-      <div class="card"><div class="tw" id="tr-list">${this.list()}</div></div>`;
+   return head(
+ 'Reports',
+ 'Test results',
+
+ `
+ <button
+ class="btn ok sm"
+ onclick="TR.exportX()">
+ Export Excel
+ </button>
+
+ <button
+ class="btn f sm"
+ onclick="TR.print()">
+ Print
+ </button>
+ `
+)
+
++
+
+`
+
+<div class="card">
+
+<div class="rep-filters">
+
+<label class="fld">
+<span>Test</span>
+
+<select
+id="rf-test"
+onchange="TR.set()">
+
+<option value="">
+All tests
+</option>
+
+${opts(
+uniq(
+this.all.map(
+r=>r.test_name
+)
+),
+f.test
+)}
+
+</select>
+
+</label>
+
+<label class="fld">
+<span>Student</span>
+
+<select
+id="rf-student"
+onchange="TR.set()">
+
+<option value="">
+All students
+</option>
+
+${opts(
+uniq(
+this.all.map(
+r=>r.student_name
+)
+).sort(),
+f.student
+)}
+
+</select>
+
+</label>
+
+<label class="fld">
+<span>Batch</span>
+
+<select
+id="rf-batch"
+onchange="TR.set()">
+
+<option value="">
+All batches
+</option>
+
+${opts(
+uniq(
+this.all.map(
+r=>r.batch
+)
+).sort(),
+f.batch
+)}
+
+</select>
+
+</label>
+
+<label class="fld">
+<span>Status</span>
+
+<select
+id="rf-status"
+onchange="TR.set()">
+
+<option value="">
+All
+</option>
+
+${opts(
+['PASS','FAIL'],
+f.status
+)}
+
+</select>
+
+</label>
+
+<label class="fld">
+<span>From</span>
+
+<input
+id="rf-from"
+type="date"
+value="${f.from}"
+onchange="TR.set()">
+</label>
+
+<label class="fld">
+<span>To</span>
+
+<input
+id="rf-to"
+type="date"
+value="${f.to}"
+onchange="TR.set()">
+</label>
+
+<div class="fld">
+
+<span>&nbsp;</span>
+
+<button
+class="btn"
+onclick="TR.resetFilters()">
+Reset
+</button>
+
+</div>
+
+<div class="fld">
+
+<span>&nbsp;</span>
+
+<label class="chip">
+
+<input
+id="rf-hide"
+type="checkbox"
+${f.hide?'checked':''}
+onchange="TR.set()">
+
+Hide practice
+
+</label>
+
+</div>
+
+</div>
+
+</div>
+
+<div class="card">
+
+<div id="tr-list">
+
+${this.list()}
+
+</div>
+
+</div>
+
+`;
   },
   set(){ this.f = { test:val('rf-test'), student:val('rf-student'), batch:val('rf-batch'), status:val('rf-status'), from:val('rf-from'), to:val('rf-to'), hide:$('#rf-hide').checked }; $('#tr-list').innerHTML = this.list(); },
   filt(){ const f = this.f; return this.all.filter(r => (!f.test || r.test_name === f.test) && (!f.student || r.student_name === f.student) && (!f.batch || r.batch === f.batch) && (!f.status || r.status === f.status) && (!f.hide || !isPractice(r.test_name)) && (!f.from || new Date(r.created_at) >= new Date(f.from + 'T00:00:00')) && (!f.to || new Date(r.created_at) <= new Date(f.to + 'T23:59:59'))); },
