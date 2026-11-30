@@ -31,3 +31,31 @@ details.acc{background:#fff;border-radius:var(--r-l);box-shadow:var(--e1);overfl
 .rc-q .qt{font-weight:700;line-height:1.5}.rc-q .no{color:var(--er);margin-top:4px}.rc-q .ok{color:#1b7a2e}.rc-note{padding:14px;border:1px dashed var(--ol);border-radius:8px;text-align:center;font-size:12px;color:var(--muted)}
 @container (min-width:760px){.rc-body{grid-template-columns:320px 1fr;align-items:start}.rc-tiles{grid-template-columns:repeat(2,1fr)}}
 @media(min-width:1024px){.sheet.wide .rc-list{max-height:55vh;overflow:auto}}
+.rep-filters{ display:grid; grid-template-columns: repeat(auto-fit,minmax(160px,1fr)); gap:12px;} /*Student Request Card*/
+.dashboard-stat{ background:#fff; border:1px solid #d9e1f3; border-radius:14px; padding:18px; text-align:center;} /*Teacher Dashboard Cards*/
+.tbl{ border-radius:12px; overflow:hidden;}.tbl th{ background:#eef2fb; color:#1f3a73; font-weight:700;} /*Reoprts Table*/
+
+/* =========================
+   MOBILE
+========================= */
+
+@media (max-width:768px){
+.page{ padding:10px;}
+.stats{ grid-template-columns:1fr 1fr;}
+.grid2{ grid-template-columns:1fr;}
+.tbanner{ padding:16px;}
+.tbanner h2{ font-size:20px;}
+.hero{ flex-direction:column; align-items:flex-start;}
+.stat{ min-height:95px;}
+.nav{ overflow-x:auto; justify-content:flex-start;}
+.tabs{ overflow-x:auto;}
+.tabs button{ min-width:130px;}
+.btn{ width:auto;}
+.tbl{ font-size:12px; overflow:auto;}}
+/* PHONE */
+@media (max-width:480px){
+.stats{ grid-template-columns:1fr;}
+.brand h1{ font-size:18px;}
+.brand p{ font-size:11px;}
+.logo-img{ height:46px;}
+.hero{ padding:14px;}.card{ padding:12px;}}
