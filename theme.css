@@ -242,4 +242,38 @@ grid-template-columns:
 repeat(8,minmax(0,1fr)) !important;
 gap:12px;
 
-   
+.tbl{
+
+width:100%;
+
+border-collapse:separate;
+
+border-spacing:0;
+
+}
+
+.tbl thead th{
+
+background:#f8fafc;
+
+font-weight:700;
+
+padding:14px;
+
+border-bottom:1px solid #e2e8f0;
+
+}
+
+.tbl td{
+
+padding:14px;
+
+border-bottom:1px solid #eef2f7;
+
+}
+
+.tbl tbody tr:hover{
+
+background:#f8fafc;
+
+}   
