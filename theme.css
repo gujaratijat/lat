@@ -211,26 +211,3 @@ display:grid !important;
 grid-template-columns:
 repeat(8,minmax(0,1fr)) !important;
 gap:12px;
-}
-
-}
-
-@media(min-width:768px) and (max-width:1199px){
-
-.rep-filters{
-display:grid !important;
-grid-template-columns:
-repeat(4,minmax(0,1fr)) !important;
-gap:12px;
-}
-
-}
-
-@media(max-width:767px){
-
-.rep-filters{
-display:grid !important;
-grid-template-columns:1fr !important;
-}
-
-}
