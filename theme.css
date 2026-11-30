@@ -197,7 +197,7 @@ body.eye #eye-ov{opacity:var(--eye,.15)}
   text-overflow:clip;
 }
 .brand p{
-  font-size:clamp(11.5px,.5vw + 10px,15px);
+  font-size:clamp(11.5px,.5vw + 9px,15px);
   font-weight:500;
   line-height:1.3;
   white-space:normal;
