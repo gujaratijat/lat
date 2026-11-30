@@ -87,3 +87,24 @@ details.acc{background:#fff;border-radius:var(--r-l);box-shadow:var(--e1);overfl
    grid-template-columns:1fr;
  }
 }
+.subtabs{
+ display:flex;
+ gap:8px;
+ overflow-x:auto;
+}
+
+.subtabs button{
+ background:#eef2fb;
+ color:#1f3a73;
+ border:none;
+ border-radius:10px;
+ padding:10px 16px;
+ font-weight:600;
+ cursor:pointer;
+ white-space:nowrap;
+}
+
+.subtabs button.on{
+ background:#1f3a73;
+ color:#fff;
+}
