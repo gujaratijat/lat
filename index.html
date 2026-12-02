@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bharat Education Center</title><meta name="theme-color" content="#1f3a73">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Anek+Gujarati:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css?v=5">
+</head><body>
+<div id="eye-ov"></div>
+<header class="appbar"><div class="appbar-in">
+  <div class="brand">
+    <!-- LOGO: image address (URL) is set in js/config.js -> CFG.LOGO. Upload the logo to Supabase Storage (public bucket), copy its "public URL" and paste it there. -->
+    <img id="logo-img" class="logo-img" alt="Bharat Education Center">
+    <div style="min-width:0"><h1>Bharat Education Center</h1><p id="sub"></p></div>
+  </div>
+  <div class="acts">
+    <div class="seg" id="lang"><button data-l="en" onclick="I18n.set('en')">EN</button><button data-l="gu" onclick="I18n.set('gu')">GJ</button></div>
+    <button class="ib" id="eye-btn" title="Eye protection" onclick="App.eye()"><span id="eye-ic"></span></button>
+    <button class="ib" id="set-btn" title="Settings" onclick="App.settings()"><span id="set-ic"></span></button>
+    <button class="btn o hb" id="stu-btn" title="Student" onclick="App.go('student')"><span id="stu-ic"></span><span class="hide-s">Student</span></button>
+    <button class="btn f hb" id="tch-btn" title="Teacher" onclick="App.go('teacher')"><span id="tch-ic"></span><span class="hide-s">Teacher</span></button>
+  </div>
+  <div id="eye-pop" class="eyepop hidden">
+    <div class="r"><b>Eye comfort</b><label class="sw"><input type="checkbox" id="eye-sw" onchange="App.eyeSet()"><i></i></label></div>
+    <input type="range" id="eye-rg" min="0" max="100" value="30" oninput="App.eyeSet('rg')">
+    <div class="r s"><span>Light</span><span id="eye-val">30%</span><span>Warm</span></div>
+  </div>
+</div></header>
+
+<section id="view-student">
+  <div class="page" style="padding-bottom:0"><div class="hero pf" id="s-strip"></div></div>
+  <nav class="nav" id="s-nav"></nav>
+  <div class="page" id="s-page"></div>
+</section>
+
+<section id="view-teacher" class="hidden">
+  <div class="tbanner">
+    <div class="bar-row between">
+      <div><h2><span id="shield-ic"></span><span data-t="Teacher Control Panel">Teacher Control Panel</span></h2><p id="slogan"></p></div>
+      <div class="bar-row">
+        <span class="badge b-wr" id="cloud-badge">checking…</span>
+        <div class="chip" id="date-chip"><span id="date-ic"></span><span id="date-txt"></span><input type="date" id="date-in" onclick="try{this.showPicker()}catch(e){}" onchange="App.setDate(this.value)"></div>
+        <button class="btn sm f" onclick="App.attendance()"><span id="att-ic"></span><span data-t="Attendance">Attendance</span></button>
+        <button class="btn sm" onclick="App.logout()" data-t="Logout">Logout</button>
+      </div>
+    </div>
+  </div>
+  <div class="tabs" id="t-tabs"></div>
+  <div class="page wide" id="t-page"></div>
+</section>
+
+<div id="sheet" class="hidden"></div><div id="snack"></div><div id="print-sheet"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js?v=5"></script><script src="js/core.js?v=5"></script><script src="js/i18n.js?v=5"></script>
+<script src="js/cloud.js?v=5"></script><script src="js/auth.js?v=5"></script><script src="js/data.js?v=5"></script><script src="js/app.js?v=5"></script>
+<!-- shared -->
+<script src="js/report.js?v=5"></script><script src="js/book.js?v=5"></script>
+<!-- student pages -->
+<script src="js/s-profile.js?v=5"></script><script src="js/s-daily.js?v=5"></script><script src="js/s-study.js?v=5"></script><script src="js/s-tests.js?v=5"></script><script src="js/s-results.js?v=5"></script><script src="js/s-status.js?v=5"></script>
+<!-- teacher pages -->
+<script src="js/dash.js?v=5"></script><script src="js/t-students.js?v=5"></script><script src="js/t-material.js?v=5"></script><script src="js/t-tests.js?v=5"></script><script src="js/t-reports.js?v=5"></script><script src="js/t-learning.js?v=5"></script><script src="js/t-attendance.js?v=5"></script><script src="js/t-settings.js?v=5"></script>
+<script>App.boot()</script>
+</body></html>
