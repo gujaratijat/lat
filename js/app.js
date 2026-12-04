@@ -28,7 +28,7 @@ const App = {
   },
   go(role){
     if(role === 'teacher' && !Auth.ok){ Auth.request(); return; }
-    this.role = role; this.render(); scrollTo(0, 0);
+    const sw = this.role !== role; this.role = role; this.render(); if(sw) scrollTo(0, 0);
   },
   open(role, name, params){ this.tab[role] = name; if(role === 'student') this.sel = name; this.params = params || {}; this._anim = true; this.go(role); },
   learn(){ this.open('student', 'daily'); this.sel = '__learn'; this.navMove(); setTimeout(() => { const e = document.querySelector('[data-sec="Daily Words"]'); if(e) e.scrollIntoView({ behavior:'smooth', block:'start' }); else scrollTo({ top:0, behavior:'smooth' }); }, 350); },
@@ -121,6 +121,6 @@ const App = {
       this.paint($('#t-page'), 'teacher');
     }
     I18n.apply();
-    const on = $(stu ? '#s-nav .on' : '#t-tabs .on'); if(on) on.scrollIntoView({ inline:'center', block:'nearest' });
+    const on = $(stu ? '#s-nav .on' : '#t-tabs .on'); if(on && on.parentElement.scrollWidth > on.parentElement.clientWidth) on.parentElement.scrollLeft = on.offsetLeft - (on.parentElement.clientWidth - on.offsetWidth) / 2;
   }
 };
