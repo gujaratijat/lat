@@ -28,7 +28,7 @@ body::after{inset:0;opacity:.55;background:radial-gradient(circle,rgba(31,58,115
 @media(prefers-reduced-motion:reduce){.enter,body::before{animation:none}}
 
 /* ---------- 1. HEADER ---------- */
-.appbar{position:sticky;top:0;z-index:40;padding:8px 0;padding-top:max(8px,env(safe-area-inset-top));background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:3px solid var(--accent);box-shadow:var(--e2)}
+.appbar{position:sticky;top:0;z-index:60;padding:8px 0;padding-top:max(8px,env(safe-area-inset-top));background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:3px solid var(--accent);box-shadow:var(--e2)}
 .appbar-in{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:var(--w);margin:0 auto;padding:0 12px}
 .brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 auto}
 .logo-img{height:clamp(44px,8vw,72px);width:auto;object-fit:contain;flex:none}
