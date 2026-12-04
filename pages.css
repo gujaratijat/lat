@@ -13,7 +13,7 @@
 .rep-filters{display:grid;grid-template-columns:1fr;gap:12px;align-items:end}.rep-filters .fld{margin:0}
 @media(min-width:768px){.rep-filters{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(min-width:1200px){.rep-filters{grid-template-columns:repeat(8,minmax(0,1fr))}}
-.tw{overflow-x:auto}.tw .tbl{min-width:640px}.tbl .num{text-align:center}
+.tw{overflow-x:auto}.tw .tbl{min-width:640px}.tbl .num{text-align:center}.tbl th.num{text-align:center}
 .acts2{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.btn.ic-only{padding:0;width:36px;min-height:36px}
 
 /* accordion + options (quiz) */
