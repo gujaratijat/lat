@@ -1,0 +1,9 @@
+/* config.js - the only place with project settings. The anon key is public by design; NEVER put the service_role key here. */
+window.CFG = {
+  SUPABASE_URL:'https://fixnefvoznegothpmehu.supabase.co',
+  SUPABASE_ANON_KEY:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZpeG5lZnZvem5lZ290aHBtZWh1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIwOTU0MzQsImV4cCI6MjEwNzY3MTQzNH0.zjydOx0wP9KFY1KiP2iaNiis_rGQ-bLPGKleUsXIiFI',
+  /* LOGO: file bharat_logo.png sits next to index.html. Used in the header and in printed reports. */
+  LOGO:'bharat_logo.png',
+  ORG:'Bharat Education Center', TEACHER:'Chetan Soni', PHONE:'+91 99986 42506',
+  SLOGAN:'Learn daily. Revise on schedule. Grow every day.'
+};
