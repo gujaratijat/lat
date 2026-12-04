@@ -6,12 +6,14 @@ const TS = {
     if(App.params && App.params.q !== undefined){ this.q = App.params.q; App.params = {}; }
     [this.rows, this.res] = await Promise.all([DB.get('students', { f:q => q.is('deleted_at', null), order:'created_at', asc:false }), DB.get('results', { cols:'student_name,percentage,status,test_name', limit:5000 })]);
     const act = this.rows.filter(r => r.approved !== false), pend = this.rows.filter(r => r.approved === false), bs = batchesOf(act);
-    return head('Students', `${act.length} students • ${bs.length} batches`) +
-      `<div class="card"><h3 style="margin:0 0 12px;font-size:15px">Add Student</h3><div class="gridf">
+    return `<div class="card"><div class="ph-row"><div><h2>Students</h2><p>${act.length} students • ${bs.length} batches</p></div>
+        <div class="bar-row"><label class="btn sm">${ic('plus', 's')} Import Excel<input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="TS.xl(this)"></label><button class="btn sm" onclick="TS.tpl()">Excel template</button></div></div>
+      <div class="addrow">
         <label class="fld"><span>Full Name *</span><input id="sa-name" placeholder="Example: Vikram M Chaudhary"></label>
         <label class="fld"><span>Gender *</span><select id="sa-g"><option value="">Select</option><option>Male</option><option>Female</option></select></label>
-        <label class="fld"><span>Batch *</span><input id="sa-b" list="bl" placeholder="e.g. 09 AM to 10:30 AM"></label></div>
-        <datalist id="bl">${bs.map(b => `<option value="${esc(b)}">`).join('')}</datalist><div style="margin-top:12px"><button class="btn f" onclick="TS.add()">${ic('plus', 's')} Add Student</button></div></div>` +
+        <label class="fld"><span>Batch *</span><input id="sa-b" list="bl" placeholder="e.g. 09 AM to 10:30 AM"></label>
+        <button class="btn f" onclick="TS.add()">${ic('plus', 's')} Add</button></div>
+      <datalist id="bl">${bs.map(b => `<option value="${esc(b)}">`).join('')}</datalist></div>` +
       `<div class="card"><h3 style="margin:0 0 6px;font-size:15px">New student requests (${pend.length})</h3>${pend.map(p => `<div class="li"><div class="lead">${esc(p.name[0] || '?')}</div><div class="t"><b>${esc(p.name)}</b><small style="color:var(--onv)">${esc(p.gender || '—')}</small></div><button class="btn sm ok" onclick="TS.approveSheet(${p.id})">Approve</button><button class="btn sm" onclick="TS.reject(${p.id})">Reject</button></div>`).join('') || empty('No new requests.')}</div>` +
       `<div class="card"><div class="gridf" style="margin-bottom:8px"><label class="fld"><span>Search</span><input id="sf-q" value="${esc(this.q)}" oninput="TS.q=this.value;TS.draw()" placeholder="Student name"></label>
         <label class="fld"><span>Batch</span><select id="sf-b" onchange="TS.b=this.value;TS.draw()"><option value="">All batches</option>${opts(bs, this.b)}</select></label></div><div class="tw" id="ts-list">${this.list()}</div></div>`;
@@ -24,6 +26,24 @@ const TS = {
     return `<table class="tbl"><thead><tr><th>Student</th><th>ID</th><th>Batch</th><th class="num">Attempts</th><th class="num">Avg %</th><th></th></tr></thead><tbody>${rows.map(r => { const s = this.stats(r.name);
       return `<tr><td><div class="strip"><div class="avl">${esc(r.name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase())}</div><div class="t"><b>${esc(r.name)}</b><small>${esc(r.gender || '')}</small></div></div></td><td>${this.code(r)}</td><td><span class="badge">${esc(r.batch || 'General')}</span></td><td class="num">${s.n}</td><td class="num"><b>${s.n ? s.avg + '%' : '—'}</b></td>
       <td><div class="acts2"><button class="btn sm" onclick="TS.view(${r.id})">View</button><button class="btn sm ic-only" title="Set / reset password" onclick="TS.resetPw(${r.id})">🔑</button><button class="btn sm ic-only" title="Edit" onclick="TS.edit(${r.id})">✎</button><button class="btn sm er ic-only" title="Delete" onclick="TS.del(${r.id})">✕</button></div></td></tr>`; }).join('')}</tbody></table>`;
+  },
+  /* Excel columns: name | gender | batch  (first row may be a heading) */
+  async tpl(){ await loadJS(XLSX_URL); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['name', 'gender', 'batch'], ['Vikram M Chaudhary', 'Male', 'Morning']]), 'Students'); XLSX.writeFile(wb, 'students-template.xlsx'); },
+  async xl(inp){
+    const f = inp.files[0]; if(!f) return; inp.value = '';
+    try{
+      const have = new Set(this.rows.map(r => keyName(r.name))), add = []; let dup = 0, bad = 0;
+      (await readSheet(f)).forEach((c, i) => {
+        if(i === 0 && /^(full\s*)?name/i.test(c[0])) return;
+        const name = String(c[0] || '').trim(), g = /^f/i.test(c[1]) ? 'Female' : /^m/i.test(c[1]) ? 'Male' : '', b = String(c[2] || '').trim();
+        if(!name && !g && !b) return;
+        if(!name || !g || !b){ bad++; return; }
+        if(have.has(keyName(name))){ dup++; return; }
+        have.add(keyName(name)); add.push({ name, gender:g, batch:b, approved:true });
+      });
+      if(!add.length) return toast(`Nothing imported (${dup} already exist, ${bad} incomplete rows)`, 'warn');
+      if(await safe(() => DB.ins('students', add), `${add.length} students imported` + (dup ? `, ${dup} already existed` : '') + (bad ? `, ${bad} rows skipped` : ''))) App.render();
+    }catch(e){ toast(e.message, 'err'); }
   },
   async add(){
     const name = val('sa-name'), g = val('sa-g'), b = val('sa-b');
