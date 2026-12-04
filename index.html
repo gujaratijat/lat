@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bharat Education Center</title>
+<meta name="theme-color" content="#1f3a73">
+<link rel="icon" href="bharat_logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Anek+Gujarati:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="pages.css">
+</head><body>
+<div id="eye-ov"></div>
+
+<!-- ============ HEADER ============ -->
+<header class="appbar"><div class="appbar-in">
+  <div class="brand">
+    <!-- LOGO: file bharat_logo.png (same folder). The address used by app.js and reports is CFG.LOGO in js/config.js -->
+    <img id="logo-img" class="logo-img" alt="Bharat Education Center" src="bharat_logo.png">
+    <div style="min-width:0"><h1>Bharat Education Center</h1><p id="sub"></p></div>
+  </div>
+  <div class="acts">
+    <button class="tg" id="lang" type="button" aria-label="Language" onclick="I18n.set(I18n.lang==='gu'?'en':'gu')"><span data-l="en">EN</span><span data-l="gu">GJ</span><i></i></button>
+    <button class="ib" id="eye-btn" title="Eye protection" onclick="App.eye()"><span id="eye-ic"></span></button>
+    <button class="ib" id="set-btn" title="Settings" onclick="App.settings()"><span id="set-ic"></span></button>
+    <button class="btn o hb" id="stu-btn" title="Student" onclick="App.go('student')"><span id="stu-ic"></span><span class="hide-s">Student</span></button>
+    <button class="btn f hb" id="tch-btn" title="Teacher" onclick="App.go('teacher')"><span id="tch-ic"></span><span class="hide-s">Teacher</span></button>
+  </div>
+  <div id="eye-pop" class="eyepop hidden">
+    <div class="r"><b>Eye comfort</b><label class="sw"><input type="checkbox" id="eye-sw" onchange="App.eyeSet()"><i></i></label></div>
+    <input type="range" id="eye-rg" min="0" max="100" value="30" oninput="App.eyeSet('rg')">
+    <div class="r s"><span>Light</span><span id="eye-val">30%</span><span>Warm</span></div>
+  </div>
+</div></header>
+
+<!-- ============ STUDENT VIEW ============ -->
+<section id="view-student">
+  <div class="page tight"><div class="hero pf" id="s-strip"></div></div>
+  <nav class="nav" id="s-nav"></nav>
+  <div class="page" id="s-page"></div>
+</section>
+
+<!-- ============ TEACHER VIEW ============ -->
+<section id="view-teacher" class="hidden">
+  <div class="tbanner">
+    <div class="bar-row between">
+      <div><h2><span id="shield-ic"></span><span data-t="Teacher Control Panel">Teacher Control Panel</span></h2><p id="slogan"></p></div>
+      <div class="bar-row">
+        <span class="badge b-wr" id="cloud-badge">checking…</span>
+        <div class="chip" id="date-chip"><span id="date-ic"></span><span id="date-txt"></span><input type="date" id="date-in" onclick="try{this.showPicker()}catch(e){}" onchange="App.setDate(this.value)"></div>
+        <button class="btn sm g" onclick="App.attendance()"><span id="att-ic"></span><span data-t="Attendance">Attendance</span></button>
+        <button class="btn sm" onclick="App.logout()" data-t="Logout">Logout</button>
+      </div>
+    </div>
+  </div>
+  <div class="tabs" id="t-tabs"></div>
+  <div class="page" id="t-page"></div>
+</section>
+
+<div id="sheet" class="hidden"></div><div id="snack"></div><div id="print-sheet"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- 1. Base / core files (first) -->
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/data.js"></script>
+<script src="js/cloud.js"></script>
+<script src="js/core.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/s-profile.js"></script>
+<script src="js/app.js"></script>
+
+<!-- 2. Student pages -->
+<script src="js/s-daily.js"></script>
+<script src="js/s-results.js"></script>
+<script src="js/s-status.js"></script>
+<script src="js/s-study.js"></script>
+<script src="js/s-tests.js"></script>
+
+<!-- 3. Teacher pages -->
+<script src="js/t-attendance.js"></script>
+<script src="js/t-learning.js"></script>
+<script src="js/t-material.js"></script>
+<script src="js/t-reports.js"></script>
+<script src="js/t-settings.js"></script>
+<script src="js/t-students.js"></script>
+<script src="js/t-tests.js"></script>
+
+<!-- 4. Rest -->
+<script src="js/book.js"></script>
+<script src="js/dash.js"></script>
+<script src="js/report.js"></script>
+<script>App.boot()</script>
+</body></html>

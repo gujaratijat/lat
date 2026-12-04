@@ -29,7 +29,7 @@ STEP 6  TEST (do all)
   - Teacher button > email + password > opens. Students tab > your students listed.
   - Students tab > key button for each student > set password (min 6) > tell them ID (BEC-0001 ...) + password.
   - Student opens site > Student Login (ID + password) > Daily / Study / Tests / Results work.
-  - New student: "Request teacher ne moklo" > teacher approves (batch) > student sets own password.
+  - New student: "Send request to teacher" > teacher approves (batch) > student sets own password.
 
 STEP 7  RLS (the lock) - ONLY after step 6 works for teacher AND one student:
   run sql/003_rls.sql.  Then test teacher + student again.  If anything breaks, the last lines of that file switch RLS off.
