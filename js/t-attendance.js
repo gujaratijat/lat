@@ -13,7 +13,7 @@ const TA = {
     [this.stu, this.topics] = await Promise.all([DB.get('students', { f:q => q.eq('approved', true).is('deleted_at', null), order:'name' }), DB.get('word_topics', { order:'id', limit:5000 })]);
     const isToday = App.workDate === ymd();
     const tabs = subtabs([['take', isToday ? 'Take attendance' : 'View day'], ['plan', "Today's class"], ['reg', 'Monthly register'], ['notice', 'Class notices'], ['time', 'Timetable']], this.tab, 'TA.go');
-    return head('Attendance', fmtShort(App.workDate) + (isToday ? ' • today' : ' • view only')) + tabs + await ({ take:() => this.take(), plan:() => this.planTab(), reg:() => this.register(), notice:() => this.notices(), time:() => this.timetable() })[this.tab]();
+    return tabs + await ({ take:() => this.take(), plan:() => this.planTab(), reg:() => this.register(), notice:() => this.notices(), time:() => this.timetable() })[this.tab]();
   },
   go(t){ this.tab = t; App.render(); },
   bs(){ return batchesOf(this.stu); }, tn(id){ return this.topics.find(t => same(t.id, id))?.name || ''; },
@@ -41,12 +41,11 @@ const TA = {
     return `<div class="card"><div class="gridf"><label class="fld"><span>Batch</span><select onchange="TA.sel.batch=this.value;TA.sel.topic='';TA.sel.sub='';TA.guests=[];App.render()">${opts(bs, S.batch)}</select></label>
       <label class="fld"><span>Today's topic *</span><select onchange="TA.sel.topic=this.value;TA.sel.sub='';App.render()"><option value="">Select</option>${opts(roots.map(t => [t.id, t.name]), S.topic)}</select></label>
       <label class="fld"><span>Sub topic</span><select onchange="TA.sel.sub=this.value"><option value="">—</option>${opts(this.topics.filter(t => same(t.parent_id, S.topic)).map(t => [t.id, t.name]), S.sub)}</select></label>
-      <label class="fld"><span>Teacher</span><input value="${esc(S.teacher)}" oninput="TA.sel.teacher=this.value"></label></div></div>
-      <div class="card"><div class="ph-row"><b>Students (${list.length})</b><div class="acts2"><button class="btn sm" onclick="TA.all('P')">All P</button><button class="btn sm" onclick="TA.all('A')">All A</button></div></div>
-        <p class="mut">Tap = P Present → A Absent → T Late → L Leave</p><p id="ta-sum" style="margin:6px 0">${this.sumText(list)}</p>
-        ${list.map(s => `<div class="li"><div class="t"><b>${esc(s.name)}</b></div><button class="btn sm ${this.cls(this.marks[s.name])}" style="min-width:64px" onclick="TA.cycle(${arg(s.name)},this)">${this.marks[s.name]}</button></div>`).join('') || empty('There are no students in this batch.')}
-        ${this.guests.length ? `<h4 style="margin:12px 0 2px">Guests</h4>${this.guests.map(g => `<div class="li"><div class="t"><b>${esc(g)}</b> <span class="badge b-gd">guest</span></div><button class="btn sm er ic-only" onclick="TA.guests=TA.guests.filter(x=>x!==${arg(g)});App.render()">✕</button></div>`).join('')}` : ''}
-        <div class="acts2" style="margin-top:10px"><select id="ta-g" class="inp" style="max-width:260px"><option value="">+ Add guest (other batch)</option>${opts(others.map(s => [s.name, s.name + ' (' + (s.batch || 'General') + ')']))}</select><button class="btn sm" onclick="TA.addGuest()">Add</button></div></div>
+      <label class="fld"><span>Teacher</span><input value="${esc(S.teacher)}" oninput="TA.sel.teacher=this.value"></label></div>
+      <div class="ph-row" style="margin:14px 0 8px"><div><b>Students (${list.length})</b> <span class="mut">• Tap = P Present → A Absent → T Late → L Leave</span><div id="ta-sum" style="margin-top:4px">${this.sumText(list)}</div></div><div class="acts2"><button class="btn sm" onclick="TA.all('P')">All P</button><button class="btn sm" onclick="TA.all('A')">All A</button></div></div>
+      <div class="tagrid">${list.map(s => `<div class="li"><div class="t"><b>${esc(s.name)}</b></div><button class="btn sm ${this.cls(this.marks[s.name])}" style="min-width:56px" onclick="TA.cycle(${arg(s.name)},this)">${this.marks[s.name]}</button></div>`).join('') || empty('There are no students in this batch.')}
+        ${this.guests.map(g => `<div class="li"><div class="t"><b>${esc(g)}</b> <span class="badge b-gd">guest</span></div><button class="btn sm er ic-only" onclick="TA.guests=TA.guests.filter(x=>x!==${arg(g)});App.render()">✕</button></div>`).join('')}</div>
+      <div class="acts2" style="margin-top:12px"><select id="ta-g" class="inp" style="max-width:280px"><option value="">+ Add guest (other batch)</option>${opts(others.map(s => [s.name, s.name + ' (' + (s.batch || 'General') + ')']))}</select><button class="btn sm" onclick="TA.addGuest()">Add</button></div></div>
       <button class="btn ok w" onclick="TA.save()">Save attendance + create Day ${this.REV.join('/')} revisions</button>`;
   },
   cls(m){ return m === 'P' ? 'ok' : m === 'A' ? 'er' : m === 'T' ? 'warn' : ''; },
