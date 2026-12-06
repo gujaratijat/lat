@@ -182,7 +182,7 @@ const GM = {
   card(){ return `<div class="card gmc"><div class="ph-row"><div><b>${tr('Games')}</b><p class="mut" style="margin:2px 0 0">${tr('Fill in the gap, Gujarati meaning, Listen & pick')}</p></div><button class="btn f sm" onclick="App.open('student','games')">${ic('bolt', 's')}${tr('Play')}${this.inv.length ? ' •' : ''}</button></div></div>`; },
   async page(){
     const g = SP.gate(); if(g) return g; const f = this.f, d = await this.data(), m = await this.mine(); this.inv = m.active;
-    const miss = DB.err.games || DB.err.game_players ? `<div class="card ph">${ic('info')}<p>${tr('Games are not set up yet. Ask the teacher to run 013_games.sql.')}</p></div>` : '';
+    const miss = DB.err.games || DB.err.game_players ? `<div class="card ph">${ic('info')}<p>${/permission denied/i.test(DB.err.games || DB.err.game_players) ? esc(dbHint(DB.err.games || DB.err.game_players)) : tr('Games are not set up yet. Ask the teacher to run 013_games.sql.')}</p></div>` : '';
     return head(t('Games'), t('Play, learn and earn points')) + miss + `<div id="gm-inv">${this.invHtml(m)}</div>
       <div class="card"><b>${tr('Play alone against the system')}</b>
         <div class="gm-kinds">${this.KINDS.map(([k, l, i]) => `<button class="gm-kind ${f.kind === k ? 'on' : ''}" onclick="GM.set('kind','${k}')">${ic(i)}<span>${tr(l)}</span></button>`).join('')}</div>
@@ -204,7 +204,7 @@ const GT = {
     const f = this.f, d = await GM.data(); this.stu = await DB.get('students', { f:q => q.eq('approved', true).is('deleted_at', null), order:'name', limit:2000, key:'gm_stu' });
     const gs = await DB.get('games', { nocache:true, cols:'id,title,kind,topic_name,status,qn,end_mode,time_limit_sec,created_at', order:'created_at', asc:false, limit:15 });
     const cnt = {}; if(gs.length) (await DB.get('game_players', { f:q => q.in('game_id', gs.map(x => x.id)), nocache:true, cols:'game_id', limit:3000 })).forEach(p => cnt[p.game_id] = (cnt[p.game_id] || 0) + 1);
-    const miss = DB.err.games ? `<div class="card ph">${ic('info')}<p>${tr('Games are not set up yet. Run sql/013_games.sql in Supabase.')}</p></div>` : '', batches = uniq(this.stu.map(s => s.batch || 'General'));
+    const miss = DB.err.games ? `<div class="card ph">${ic('info')}<p>${/permission denied/i.test(DB.err.games) ? esc(dbHint(DB.err.games)) : tr('Games are not set up yet. Run sql/013_games.sql in Supabase.')}</p></div>` : '', batches = uniq(this.stu.map(s => s.batch || 'General'));
     return head(t('Games'), t('Create a room, start it and watch every student live')) + miss + `<div class="card"><b>${tr('New game room')}</b>
       <div class="gm-kinds">${GM.KINDS.map(([k, l, i]) => `<button class="gm-kind ${f.kind === k ? 'on' : ''}" onclick="GT.set('kind','${k}')">${ic(i)}<span>${tr(l)}</span></button>`).join('')}</div>
       <div class="gridf"><label class="fld"><span>${tr('Chapter')}</span><select onchange="GT.set('topic',this.value)">${GM.topicOpts(d, f.topic)}</select></label>
