@@ -1,0 +1,14 @@
+<resources>
+    <style name="Theme.BEC" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:statusBarColor">@color/navy</item>
+        <item name="android:navigationBarColor">@color/navy</item>
+        <item name="android:windowBackground">@color/plate</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+    <!-- start-up screen: dark plate with the logo, then the app theme -->
+    <style name="Theme.BEC.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/plate</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
+        <item name="postSplashScreenTheme">@style/Theme.BEC</item>
+    </style>
+</resources>
