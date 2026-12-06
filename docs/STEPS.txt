@@ -1,0 +1,56 @@
+BHARAT EDUCATION CENTER - PORTAL: STEP BY STEP GUIDE (naya Supabase project)
+==========================================================================
+Project : https://tnlaaamyepwdvylgispj.supabase.co        Function : swift-api
+Site    : GitHub Pages  (repo gujaratijat/lat)
+
+STEP 1 - FILES GITHUB PAR DAALO
+  Is zip ki SAARI files/folders (index.html, theme.css, pages.css, css/, js/, assets/, icons/, manifest.webmanifest,
+  sw.js, sql/, supabase/, android/) repo ke root me upload karo (purani files replace).
+  js/config.js me naye project ka URL aur publishable key pehle se daale hain.
+
+STEP 2 - EDGE FUNCTION (student password set / reset)
+  Supabase > Edge Functions > Deploy a new function
+    Name       : swift-api   (bilkul yahi; js/config.js me FUNC:'swift-api')
+    Code       : supabase/functions/bec-auth/index.ts ka poora code paste karo
+    Verify JWT : OFF   (naye sb_publishable_ keys JWT nahi hote; function khud teacher/student check karti hai)
+  DOMAIN (students.bec-deesa.in) function me aur js/auth.js me same hai - badalna mat.
+
+STEP 3 - DATABASE (SQL Editor, har file ke liye naya tab, is KRAM me)
+  1. sql/000_master.sql    - saari tables, views, functions
+  2. sql/010_learning.sql  - points, streak, level, leave          (000 ke baad)
+  3. sql/011_courses.sql   - placement test, courses, undo bin     (010 ke baad)
+  4. sql/012_slots.sql     - batch slots + test auto-assign        (011 ke baad)
+  5. sql/013_games.sql     - games (agar zip me hai)
+  6. sql/001_teacher.sql   - pehle apna teacher email likho, phir run
+  7. sql/002_grants.sql    - table permissions (ZAROORI: iske bina 'permission denied for table ...' aata hai)
+  8. sql/003_rls.sql       - HAMESHA SABSE LAST
+  Sirf sql/ folder ki files chalani hain. "schema dump / for context only" wali file NAHI chalani (wahi ARRAY error deti hai).
+  000_master.sql dobara chalao to 010_learning.sql bhi dobara chalao (v_leaderboard dobara banta hai).
+  DB badalne se pehle backup lo (Table Editor se export).
+
+STEP 4 - TEACHER LOGIN
+  Authentication > Users > Add user > email + password (yahi teacher login).
+  Phir sql/001_teacher.sql me wahi email daal ke run karo (role='teacher' set hota hai).
+
+STEP 5 - REALTIME (games ke live updates)
+  Game tables par Realtime ON karo (sql/013_games.sql me likha hai). Na karo to bhi games 2 sec polling se chalte hain.
+
+STEP 6 - AUTO TEST ASSIGN
+  App khulte hi release_due_tests() chalta hai. Har minute ke liye optional (pehle Database > Extensions me pg_cron ON):
+  select cron.schedule('release-due-tests','* * * * *',$$select public.release_due_tests()$$);
+
+STEP 7 - TEST (5 minute)
+  1) Teacher login > Students > student add/approve.  2) Student password set karke login.
+  3) Attendance > Batch slots me slot (jaise 09:00-10:30) > class start.  4) Student: Learn me words, +15 / galat -5.
+  5) Test do > result card > Share JPG.  6) Reports > Weekly/Monthly PDF.
+
+STEP 8 - PHONE APP
+  PWA: Chrome me site kholo > menu > Install app / Add to Home screen.
+  APK: android/ folder Android Studio me kholo (android/README.md aur STEPS_PWA_APK.md). Site ka link check karo.
+
+AGAR ATKE
+  - "permission denied for table ...": sql/002_grants.sql chalao, phir sql/003_rls.sql dobara.
+  - "Games are not set up yet": sql/013_games.sql chalao (phir 002 aur 003).
+  - Login nahi: STEP 2 (naam swift-api, Verify JWT OFF) aur STEP 4 dekho.
+  - "relation ... does not exist": SQL kram galat; STEP 3 dekho.
+  - Naya code nahi dikh raha: Ctrl+Shift+R (PWA me app band karke kholo).

@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">Bharat Education Center</string>
+    <string name="reminder_channel">Daily reminder</string>
+    <string name="reminder_title">Time to learn!</string>
+    <string name="reminder_text">Your daily words are waiting. Keep your streak going.</string>
+</resources>

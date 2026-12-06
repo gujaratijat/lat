@@ -1,0 +1,12 @@
+PHASE 4 - Batch slots, class time, tests released after the class (step by step)
+1. Supabase > Database > Backups: take a backup.
+2. SQL Editor > New query > paste the WHOLE of sql/012_slots.sql > Run. (Run after 000_master.sql; run sql/003_rls.sql again LAST if you use RLS.)
+3. Upload the changed/new files to GitHub: index.html, js/t-attendance.js, js/t-tests.js, js/p4.js, js/i18n-p4.js, css/p4.css, sql/012_slots.sql.
+4. Teacher > Attendance > "Batch slots": add slots (name, start, end, days; batch optional).
+5. Attendance > "Take attendance": choose "Batch slot" (or "Custom time"), chapter + topic, mark students, "Save attendance and start class".
+6. When the class end time passes, the tests of that chapter/topic (tests.subject = chapter name, tests.topic = topic name, test unlocked) are given to Present + Late students. A student on APPROVED leave gets it too, shown from the day after the leave ends.
+   The release runs whenever the teacher or any student has the portal open (every minute).
+7. OPTIONAL, every minute on the server: enable pg_cron (Database > Extensions), then run
+   select cron.schedule('release-due-tests', '* * * * *', $$select public.release_due_tests()$$);
+   (stop: select cron.unschedule('release-due-tests');)
+Note: a test that has automatic assignments is shown only to those students (same rule as any assigned test). Manual "Assign to" never removes the automatic ones.

@@ -1,0 +1,7 @@
+/* p4.css - Phase 4: class time picker (attendance), batch slots, "tests after class" card */
+.ta-time{margin-top:6px;padding:12px;border:1px solid var(--ol);border-radius:var(--r-m,12px);background:var(--surface-2,#f7f9fe)}
+.ta-time .chip.big input{margin-right:6px}
+.ta-note{margin:0;font-size:12.5px}
+.p4-rel .li small{display:block}
+.p4-rel .badge{white-space:nowrap}
+@media(max-width:560px){.ta-time{padding:10px}.p4-rel .li{flex-wrap:wrap}}

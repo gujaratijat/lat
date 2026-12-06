@@ -1,0 +1,114 @@
+/* m3.css - Material 3 layer for Bharat Education Center. Loaded LAST so it only refines theme.css / pages.css.
+   Keeps the brand: navy #1f3a73 + gold #c8962e, Anek Gujarati, light gradient buttons (no gloss). */
+:root{
+  --sp1:4px;--sp2:8px;--sp3:12px;--sp4:16px;--sp5:24px;--sp6:32px;       /* one spacing scale */
+  --m3-r-sm:12px;--m3-r-md:16px;--m3-r-lg:24px;--m3-r-pill:999px;       /* M3 shape scale */
+  --m3-e1:0 1px 2px rgba(20,30,60,.12),0 1px 3px 1px rgba(20,30,60,.08);
+  --m3-e2:0 1px 2px rgba(20,30,60,.12),0 2px 6px 2px rgba(20,30,60,.10);
+  --pad:clamp(12px,3.2vw,24px);--gap:clamp(10px,2.4vw,16px);             /* fluid page padding / gap */
+  --fs-body:clamp(13.5px,.35vw + 12.6px,15px);--fs-h:clamp(17px,1.2vw + 14px,24px);
+}
+body{font-size:var(--fs-body);overflow-wrap:anywhere}
+img,svg,video,canvas{max-width:100%}
+.page,.foot{padding-left:var(--pad);padding-right:var(--pad)}
+/* cards: tonal surface, M3 radius, same padding everywhere */
+.card{border-radius:var(--m3-r-md);padding:var(--sp4);box-shadow:var(--m3-e1);border-color:var(--line2);margin-bottom:var(--gap)}
+.card>b:first-child,.card>h3:first-child{display:block;margin-bottom:var(--sp2);font-size:calc(var(--fs-body) + 1px)}
+.card:last-child{margin-bottom:0}
+/* buttons: M3 shapes, tonal light gradient, 48px touch target, state layer */
+.btn{border-radius:var(--m3-r-pill);min-height:44px;padding:0 var(--sp4);background:linear-gradient(180deg,#fff,#f1f4fb);border:1px solid rgba(31,58,115,.28);transition:box-shadow .15s,background .15s,transform .1s}
+.btn:hover{background:linear-gradient(180deg,#f7f9fe,#e6ecf9);box-shadow:var(--m3-e1)}
+.btn.f{background:linear-gradient(180deg,#2a4b94,#1f3a73);border-color:#1f3a73;color:#fff}.btn.f:hover{background:linear-gradient(180deg,#27478c,#18305f);box-shadow:var(--m3-e2)}
+.btn.er{background:linear-gradient(180deg,#d33a3a,#c62828);border-color:#c62828;color:#fff}.btn.ok{background:linear-gradient(180deg,#388e3c,#2e7d32);border-color:#2e7d32;color:#fff}
+.btn.sm{min-height:38px;padding:0 var(--sp3)}.btn.ic-only{width:44px;min-width:44px;padding:0}.btn.sm.ic-only{width:38px;min-width:38px}
+.btn:focus-visible,.chip:focus-visible,.nav button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(200,150,46,.55);outline-offset:2px}
+.row-btns{flex-wrap:wrap}
+.row-btns .btn{flex:1 1 auto}
+/* chips + badges = M3 assist chips */
+.chip{border-radius:var(--m3-r-sm);min-height:38px}.badge{border-radius:var(--m3-r-pill);padding:4px 12px}
+/* text fields: filled style, same height everywhere */
+.inp,.fld input,.fld select,.fld textarea,input[type=date],input[type=time],input[type=month],input[type=datetime-local]{min-height:48px;border-radius:var(--m3-r-sm);border-color:#b7c1db;background:#fbfcff}
+.fld{margin-bottom:var(--sp3)}.gridf{display:grid;gap:0 var(--gap);grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}.gridf .wide,.gridf .fld.wide{grid-column:1/-1}
+/* list rows: stack on narrow screens instead of crushing text */
+.li{gap:var(--sp3);padding:var(--sp3) var(--sp1);flex-wrap:wrap}.li .t{flex:1 1 140px;min-width:0}.li .t b,.li .t small{overflow-wrap:anywhere}
+.li>.btn,.li>.badge{flex:none}
+/* tiles / stat grids: auto-fit so cards scale with the device (no fixed column counts) */
+.sc,.sc4{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:var(--gap)}
+.half,.grid2{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+/* tables: scroll inside their own card, never push the page sideways */
+.tbl-w,.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:var(--m3-r-sm)}
+.tbl{min-width:520px}.tbl td,.tbl th{padding:10px 12px}
+@media(max-width:600px){.tbl{min-width:0}.tbl thead{display:none}.tbl tr{display:block;margin:0 0 var(--sp2);border:1px solid var(--line2);border-radius:var(--m3-r-sm);padding:var(--sp1) 0}.tbl td{display:flex;justify-content:space-between;gap:var(--sp3);padding:6px 12px;border:0;text-align:right}.tbl td::before{content:attr(data-l);font-weight:700;color:var(--onv);text-align:left}}
+/* sheets / dialogs: M3 bottom sheet on phones, centered dialog on large screens */
+#sheet{z-index:9200}
+.sheet{border-radius:var(--m3-r-lg) var(--m3-r-lg) 0 0;max-width:min(520px,100%);box-shadow:var(--m3-e2);overscroll-behavior:contain}
+.sheet.wide{max-width:min(860px,100%)}
+@media(min-width:640px){.sheet{border-radius:var(--m3-r-lg)}}
+.sheet h3{font-size:var(--fs-h)}
+/* quiz: question cards + unanswered chips */
+.qmiss{display:flex;flex-wrap:wrap;gap:var(--sp2);justify-content:center;max-height:30vh;overflow:auto;padding:var(--sp1)}
+.qc{transition:box-shadow .3s,background .3s}.qc.flash{box-shadow:0 0 0 3px var(--accent);background:#fffaf0}
+/* result report card: wrong-answer list is its own small scroll area on EVERY device */
+.rc-wrap{max-width:100%}
+.rc-list{max-height:min(42vh,360px);overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.sheet.wide .rc-list{max-height:min(46vh,420px)}
+.rc-q{overflow-wrap:anywhere}.rc-body{padding:var(--sp3) var(--sp4)}
+.rc-tile b{font-size:clamp(15px,3.6vw,19px)}.rc-counts small{font-size:clamp(8px,2.2vw,9.5px)}
+.rc-head{padding:var(--sp3) var(--sp4)}.rc-head img{height:clamp(34px,9vw,46px)}
+/* header / appbar logo */
+#logo-img{height:clamp(34px,8vw,46px);width:auto;border-radius:8px}
+/* nav: M3 navigation bar on phones/tablets (with an active pill), spacious top bar on desktop */
+.nav{border-radius:var(--m3-r-lg);box-shadow:var(--m3-e2)}
+.nav button{font-size:11px;font-weight:600}
+@media(max-width:360px){.nav button{font-size:10px}.ib{width:40px;height:40px}}
+/* desktop: wider content, cards in columns */
+@media(min-width:1024px){.page{max-width:var(--w);margin-inline:auto}}
+/* safe area + landscape phones */
+@media(max-height:480px) and (orientation:landscape){.nav{bottom:6px}.sheet{max-height:94vh}}
+/* images in study material never overflow */
+:where(.page,.sheet) img{height:auto}
+/* motion respect */
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* ===== layout fixes (audit): equal heights, no touching tiles, rows that fill the width ===== */
+/* cards that sit inside a grid / flex-gap box never add their own bottom margin (the gap does the spacing) */
+.sc>.card,.sc4>.card,.gridf>.card,.half>.card,.grid2>.card,.clsgrid>.card,.tagrid>*,.cls{margin-bottom:0}
+.sc,.sc4,.clsgrid,.tagrid,.gridf,.half,.grid2{align-items:stretch;margin-bottom:var(--gap)}
+.sc>*,.clsgrid>*,.tagrid>*{height:100%}
+/* stat tiles: icon + label + number always centred on one line, same height in a row */
+.sc .card{min-height:64px;align-items:center;justify-content:flex-start;line-height:1.25}
+.sc .card .ic{width:22px;height:22px}
+.sc .card>span{flex:1 1 auto;min-width:0}
+/* grids fill the whole row (auto-fit), a single card does not stretch too wide */
+.clsgrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:var(--gap)}
+.tagrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 var(--gap)}
+.clsgrid>:only-child{max-width:560px}
+.cls{display:flex;flex-direction:column}.cls .btn:last-child{margin-top:auto}
+/* every button-like element centres its text and icon both ways (also Gujarati, which has tall line boxes) */
+.btn,.chip,.badge,.tabs button,.seg button,.nav button,.ib{display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.25;text-align:center;box-sizing:border-box}
+.btn>.ic,.chip>.ic,.badge>.ic{flex:none}
+.nav button{flex-direction:column;gap:2px}
+html[lang=gu] .btn,html[lang=gu] .chip,html[lang=gu] .badge,html[lang=gu] .tabs button{line-height:1.35}
+/* small lists of chips (game player picker etc.): breathing room */
+.gm-sl{gap:6px;padding:8px}
+.chips,.qmiss{gap:var(--sp2)}
+/* nested boxes inside a card keep a gap from the edge / from each other */
+.card .card{box-shadow:none;margin-top:var(--sp2)}
+.card>.card:last-child{margin-bottom:0}
+/* tiles (cards) inside .gridf: real row gap, form fields keep their own margins */
+.gridf:has(>.card){row-gap:var(--gap)}
+/* streak / grade chips in the student banner: space between wrapped rows */
+.pf-prog .badge{margin:0 6px 6px 0}
+.gm-sl{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+
+/* ===== student banner: identity | progress, chips as a tidy wrap ===== */
+.pf-chips{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:2px}.pf-chips .badge{margin:0}
+.pf-prog .ring{flex:none}
+@media(min-width:900px){
+  #s-strip.hero.pf{grid-template-columns:minmax(280px,.8fr) minmax(0,1.5fr);align-items:center;gap:0;padding:20px 26px}
+  #s-strip .pf-top{padding-right:28px}
+  #s-strip .pf-prog{margin-left:0;padding:0 0 0 28px!important;border-left:1px solid rgba(255,255,255,.28)!important;gap:18px}
+  #s-strip .pf-prog .ring{width:84px;height:84px}
+}
+.sc .card b{text-align:right;line-height:1.1;flex:none}.sc .card b small{display:block;margin-top:2px}
+@media(max-width:480px){.sc .card{padding:10px 12px;gap:8px}.sc .card>span{font-size:13px}}

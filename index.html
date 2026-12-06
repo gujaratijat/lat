@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bharat Education Center</title>
+<meta name="theme-color" content="#1f3a73">
+<link rel="icon" href="icons/favicon-32.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="BEC Deesa"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link href="https://fonts.googleapis.com/css2?family=Anek+Gujarati:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="pages.css">
+<link rel="stylesheet" href="css/p2.css">
+<link rel="stylesheet" href="css/p3.css">
+<link rel="stylesheet" href="css/p4.css">
+<link rel="stylesheet" href="css/p5.css">
+<link rel="stylesheet" href="css/p6.css">
+<link rel="stylesheet" href="css/m3.css">
+<style>body:not(.ready){opacity:0}body{transition:opacity .2s}</style>
+<script>setTimeout(function(){document.body.classList.add("ready")},3500)</script>
+</head><body>
+<div id="eye-ov"></div>
+
+<!-- ============ HEADER ============ -->
+<header class="appbar"><div class="appbar-in">
+  <div class="brand">
+    <!-- LOGO: file bharat_logo.png (same folder). The address used by app.js and reports is CFG.LOGO in js/config.js -->
+    <img id="logo-img" class="logo-img" alt="Bharat Education Center" src="assets/bharat-logo.svg">
+    <div style="min-width:0"><h1>Bharat Education Center</h1><p id="sub"></p></div>
+  </div>
+  <div class="acts">
+    <button class="tg" id="lang" type="button" aria-label="Language" onclick="I18n.set(I18n.lang==='gu'?'en':'gu')"><span data-l="en">EN</span><span data-l="gu">GJ</span><i></i></button>
+    <button class="ib" id="eye-btn" title="Eye protection" onclick="App.eye()"><span id="eye-ic"></span></button>
+    <button class="ib" id="set-btn" title="Settings" onclick="App.settings()"><span id="set-ic"></span></button>
+    <button class="btn o hb" id="stu-btn" title="Student" onclick="App.go('student')"><span id="stu-ic"></span><span class="hide-s">Student</span></button>
+    <button class="btn o hb" id="tch-btn" title="Teacher" onclick="App.go('teacher')"><span id="tch-ic"></span><span class="hide-s">Teacher</span></button>
+  </div>
+  <div id="eye-pop" class="eyepop hidden">
+    <div class="r"><b>Eye comfort</b><label class="sw"><input type="checkbox" id="eye-sw" onchange="App.eyeSet()"><i></i></label></div>
+    <input type="range" id="eye-rg" min="0" max="100" value="30" oninput="App.eyeSet('rg')">
+    <div class="r s"><span>Light</span><span id="eye-val">30%</span><span>Warm</span></div>
+  </div>
+</div></header>
+
+<!-- ============ STUDENT VIEW ============ -->
+<section id="view-student">
+  <nav class="nav" id="s-nav"></nav>
+  <div class="page tight"><div class="hero pf" id="s-strip"></div></div>
+  <div class="page" id="s-page"></div>
+</section>
+
+<!-- ============ TEACHER VIEW ============ -->
+<section id="view-teacher" class="hidden">
+  <div class="tbanner"><div id="deco-t"></div>
+    <div class="bar-row between">
+      <div><h2><span id="shield-ic"></span><span data-t="Teacher Control Panel">Teacher Control Panel</span></h2><p class="tname"><b id="tname"></b><span id="slogan"></span></p></div>
+      <div class="bar-row tb">
+        <span class="cl off" id="cloud-c" title="Cloud"><i></i></span>
+        <div class="chip" id="date-chip"><span id="date-ic"></span><span id="date-txt"></span><input type="date" id="date-in" onclick="try{this.showPicker()}catch(e){}" onchange="App.setDate(this.value)"></div>
+        <button class="btn sm g" onclick="App.startClass()"><span id="att-ic"></span><span data-t="Start class">Start class</span></button>
+        <button class="btn sm" onclick="App.logout()" data-t="Logout">Logout</button>
+      </div>
+    </div>
+  </div>
+  <div class="tabs" id="t-tabs"></div>
+  <div class="page" id="t-page"></div>
+  <nav class="nav tnav" id="t-nav"></nav>
+  <button class="fab" id="t-fab" type="button" aria-label="Quick add" onclick="App.quick()"><svg class="ic" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>
+</section>
+<footer class="foot">Bharat Education Center • Chetan Soni • Designed by <a href="https://www.instagram.com/jatvikram" target="_blank" rel="noopener">@jatvikram</a></footer>
+
+<div id="sheet" class="hidden"></div><div id="snack"></div><div id="print-sheet"></div>
+
+<script src="js/kill.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- 1. Base / core files (first) -->
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/i18n-p1.js"></script>
+<script src="js/i18n-p2.js"></script>
+<script src="js/data.js"></script>
+<script src="js/cloud.js"></script>
+<script src="js/core.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/s-profile.js"></script>
+<script src="js/app.js"></script>
+<script src="js/guard.js"></script>
+<script src="js/pull.js"></script>
+
+<!-- 2. Student pages -->
+<script src="js/p2.js"></script>
+<script src="js/s-daily.js"></script>
+<script src="js/s-results.js"></script>
+<script src="js/s-status.js"></script>
+<script src="js/s-study.js"></script>
+<script src="js/s-tests.js"></script>
+
+<!-- 3. Teacher pages -->
+<script src="js/t-attendance.js"></script>
+<script src="js/t-learning.js"></script>
+<script src="js/t-material.js"></script>
+<script src="js/t-reports.js"></script>
+<script src="js/t-settings.js"></script>
+<script src="js/t-students.js"></script>
+<script src="js/t-tests.js"></script>
+<script src="js/p4.js"></script>
+<script src="js/pdf.js"></script>
+<script src="js/pwa.js"></script>
+
+<!-- 4. Rest -->
+<script src="js/games.js"></script>
+<script src="js/book.js"></script>
+<script src="js/dash.js"></script>
+<script src="js/report.js"></script>
+<!-- 5. Phase 3 -->
+<script src="js/undo.js"></script>
+<script src="js/t-p3.js"></script>
+<script src="js/s-p3.js"></script>
+<script src="js/i18n-p3.js"></script>
+<script src="js/i18n-p4.js"></script>
+<script src="js/i18n-p5.js"></script>
+<script src="js/i18n-p6.js"></script>
+<script>App.boot(); document.body.classList.add("ready")</script>
+</body></html>
