@@ -4,7 +4,10 @@
 const Pwa = {
   ev:null, reg:null,
   async init(){
-    try{ if('serviceWorker' in navigator && location.protocol.startsWith('http')){ this.reg = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; this.push(); } }catch(e){}
+    try{ if('serviceWorker' in navigator && location.protocol.startsWith('http')){ const had = !!navigator.serviceWorker.controller; let done = 0;
+      navigator.serviceWorker.addEventListener('controllerchange', () => { if(had && !done){ done = 1; location.reload(); } });   /* a new version took over: reload once so the new files show */
+      this.reg = await navigator.serviceWorker.register('sw.js', { updateViaCache:'none' }); await navigator.serviceWorker.ready; this.push();
+      const chk = () => { try{ this.reg.update(); }catch(e){} }; chk(); document.addEventListener('visibilitychange', () => { if(!document.hidden) chk(); }); } }catch(e){}
     addEventListener('beforeinstallprompt', e => { e.preventDefault(); this.ev = e; this.refresh(); });
     addEventListener('appinstalled', () => { this.ev = null; toast(t('App installed'), 'ok'); this.refresh(); });
     setInterval(() => this.tick(), 30000); document.addEventListener('visibilitychange', () => { if(!document.hidden) this.tick(); }); this.tick();

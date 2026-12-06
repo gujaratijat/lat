@@ -3,12 +3,12 @@
    - CDN scripts / fonts: cached after first use
    - Supabase (data + login + functions): NEVER touched, always goes straight to the network
    - daily reminder: shows a notification (also from Periodic Background Sync where the phone allows it) */
-const VER = 'bec-v4', CFG_CACHE = 'bec-cfg';
+const VER = 'bec-v5', CFG_CACHE = 'bec-cfg';
 const SHELL = ['./', 'index.html', 'theme.css', 'pages.css', 'css/p6.css', 'manifest.webmanifest', 'assets/bharat-logo.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'js/kill.js', 'js/config.js', 'js/i18n.js', 'js/i18n-p6.js', 'js/data.js', 'js/cloud.js', 'js/core.js', 'js/auth.js', 'js/s-profile.js', 'js/app.js', 'js/guard.js', 'js/pull.js', 'js/pwa.js', 'js/pdf.js',
   'js/s-daily.js', 'js/s-results.js', 'js/s-status.js', 'js/s-study.js', 'js/s-tests.js', 'js/t-attendance.js', 'js/t-learning.js', 'js/t-material.js', 'js/t-reports.js', 'js/t-settings.js', 'js/t-students.js', 'js/t-tests.js', 'js/book.js', 'js/dash.js', 'js/report.js'];
 
-self.addEventListener('install', e => { e.waitUntil(caches.open(VER).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting())); });
+self.addEventListener('install', e => { e.waitUntil(caches.open(VER).then(c => Promise.all(SHELL.map(u => c.add(new Request(u, { cache:'reload' })).catch(() => {})))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VER && k !== CFG_CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 
 self.addEventListener('fetch', e => {
@@ -17,7 +17,7 @@ self.addEventListener('fetch', e => {
   if(/\.supabase\.(co|in)$/.test(u.hostname)) return;                                   /* data, login, edge functions: always live */
   if(u.origin === location.origin){                                                     /* the portal itself: show the saved copy at once, refresh it in the background */
     e.respondWith(caches.open(VER).then(c => c.match(r, { ignoreSearch:true }).then(m => {
-      const f = fetch(r).then(res => { if(res.ok) c.put(r, res.clone()); return res; }).catch(() => m || (r.mode === 'navigate' ? c.match('index.html') : Response.error()));
+      const f = fetch(r, { cache:'no-cache' }).then(res => { if(res.ok) c.put(r, res.clone()); return res; }).catch(() => m || (r.mode === 'navigate' ? c.match('index.html') : Response.error()));
       return m || f;
     })));
     return;
