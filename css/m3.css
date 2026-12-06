@@ -109,6 +109,9 @@ html[lang=gu] .btn,html[lang=gu] .chip,html[lang=gu] .badge,html[lang=gu] .tabs 
   #s-strip .pf-top{padding-right:28px}
   #s-strip .pf-prog{margin-left:0;padding:0 0 0 28px!important;border-left:1px solid rgba(255,255,255,.28)!important;gap:18px}
   #s-strip .pf-prog .ring{width:84px;height:84px}
+  /* Today's tasks block: pushed to the right edge, text right-aligned, ring at far right */
+  #s-strip .pf-prog{flex-direction:row-reverse;justify-content:flex-start;text-align:right}
+  #s-strip .pf-prog .pf-chips{justify-content:flex-end}
 }
 .sc .card b{text-align:right;line-height:1.1;flex:none}.sc .card b small{display:block;margin-top:2px}
 @media(max-width:480px){.sc .card{padding:10px 12px;gap:8px}.sc .card>span{font-size:13px}}
