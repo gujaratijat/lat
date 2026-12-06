@@ -43,7 +43,10 @@ const IC = {
 };
 const ic = (n, c = '') => `<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n] || ''}"/></svg>`;
 
+/* a database permission error gets the real fix next to it (the GRANT file) */
+function dbHint(m){ return /permission denied for (table|view|sequence)/i.test(String(m)) ? 'Database permission is missing. In Supabase run sql/002_grants.sql, then sql/003_rls.sql. (' + m + ')' : m; }
 function toast(msg, type = 'info'){
+  msg = dbHint(msg);
   const el = document.createElement('div'); el.className = 'sn ' + ({ ok:'ok', err:'er', warn:'wr' }[type] || ''); el.textContent = t(String(msg));
   $('#snack').appendChild(el);
   setTimeout(() => { el.style.transition = 'opacity .3s'; el.style.opacity = 0; setTimeout(() => el.remove(), 320); }, 3200);
@@ -72,5 +75,5 @@ function holdReveal(input, btn){
   btn.addEventListener('keydown', e => { if(e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); input.type = 'text'; } });
   btn.addEventListener('keyup', hide);
 }
-Object.assign(window, { $, $$, esc, LS, ymd, ic, toast, Sheet, dlg, holdReveal });
+Object.assign(window, { $, $$, esc, LS, ymd, ic, toast, dbHint, Sheet, dlg, holdReveal });
 })();
