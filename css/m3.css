@@ -69,3 +69,34 @@ img,svg,video,canvas{max-width:100%}
 :where(.page,.sheet) img{height:auto}
 /* motion respect */
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* ===== layout fixes (audit): equal heights, no touching tiles, rows that fill the width ===== */
+/* cards that sit inside a grid / flex-gap box never add their own bottom margin (the gap does the spacing) */
+.sc>.card,.sc4>.card,.gridf>.card,.half>.card,.grid2>.card,.clsgrid>.card,.tagrid>*,.cls{margin-bottom:0}
+.sc,.sc4,.clsgrid,.tagrid,.gridf,.half,.grid2{align-items:stretch;margin-bottom:var(--gap)}
+.sc>*,.clsgrid>*,.tagrid>*{height:100%}
+/* stat tiles: icon + label + number always centred on one line, same height in a row */
+.sc .card{min-height:64px;align-items:center;justify-content:flex-start;line-height:1.25}
+.sc .card .ic{width:22px;height:22px}
+.sc .card>span{flex:1 1 auto;min-width:0}
+/* grids fill the whole row (auto-fit), a single card does not stretch too wide */
+.clsgrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:var(--gap)}
+.tagrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 var(--gap)}
+.clsgrid>:only-child{max-width:560px}
+.cls{display:flex;flex-direction:column}.cls .btn:last-child{margin-top:auto}
+/* every button-like element centres its text and icon both ways (also Gujarati, which has tall line boxes) */
+.btn,.chip,.badge,.tabs button,.seg button,.nav button,.ib{display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.25;text-align:center;box-sizing:border-box}
+.btn>.ic,.chip>.ic,.badge>.ic{flex:none}
+.nav button{flex-direction:column;gap:2px}
+html[lang=gu] .btn,html[lang=gu] .chip,html[lang=gu] .badge,html[lang=gu] .tabs button{line-height:1.35}
+/* small lists of chips (game player picker etc.): breathing room */
+.gm-sl{gap:6px;padding:8px}
+.chips,.qmiss{gap:var(--sp2)}
+/* nested boxes inside a card keep a gap from the edge / from each other */
+.card .card{box-shadow:none;margin-top:var(--sp2)}
+.card>.card:last-child{margin-bottom:0}
+/* tiles (cards) inside .gridf: real row gap, form fields keep their own margins */
+.gridf:has(>.card){row-gap:var(--gap)}
+/* streak / grade chips in the student banner: space between wrapped rows */
+.pf-prog .badge{margin:0 6px 6px 0}
+.gm-sl{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
