@@ -3,7 +3,7 @@
    - CDN scripts / fonts: cached after first use
    - Supabase (data + login + functions): NEVER touched, always goes straight to the network
    - daily reminder: shows a notification (also from Periodic Background Sync where the phone allows it) */
-const VER = 'bec-v2', CFG_CACHE = 'bec-cfg';
+const VER = 'bec-v3', CFG_CACHE = 'bec-cfg';
 const SHELL = ['./', 'index.html', 'theme.css', 'pages.css', 'css/p6.css', 'manifest.webmanifest', 'assets/bharat-logo.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'js/kill.js', 'js/config.js', 'js/i18n.js', 'js/i18n-p6.js', 'js/data.js', 'js/cloud.js', 'js/core.js', 'js/auth.js', 'js/s-profile.js', 'js/app.js', 'js/guard.js', 'js/pull.js', 'js/pwa.js', 'js/pdf.js',
   'js/s-daily.js', 'js/s-results.js', 'js/s-status.js', 'js/s-study.js', 'js/s-tests.js', 'js/t-attendance.js', 'js/t-learning.js', 'js/t-material.js', 'js/t-reports.js', 'js/t-settings.js', 'js/t-students.js', 'js/t-tests.js', 'js/book.js', 'js/dash.js', 'js/report.js'];
@@ -15,9 +15,11 @@ self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
   if(r.method !== 'GET') return;
   if(/\.supabase\.(co|in)$/.test(u.hostname)) return;                                   /* data, login, edge functions: always live */
-  if(u.origin === location.origin){                                                     /* the portal itself: network first */
-    e.respondWith(fetch(r).then(res => { if(res.ok){ const cp = res.clone(); caches.open(VER).then(c => c.put(r, cp)); } return res; })
-      .catch(() => caches.match(r, { ignoreSearch:true }).then(m => m || (r.mode === 'navigate' ? caches.match('index.html') : Response.error()))));
+  if(u.origin === location.origin){                                                     /* the portal itself: show the saved copy at once, refresh it in the background */
+    e.respondWith(caches.open(VER).then(c => c.match(r, { ignoreSearch:true }).then(m => {
+      const f = fetch(r).then(res => { if(res.ok) c.put(r, res.clone()); return res; }).catch(() => m || (r.mode === 'navigate' ? c.match('index.html') : Response.error()));
+      return m || f;
+    })));
     return;
   }
   if(/(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)$/.test(u.hostname)){   /* libraries and fonts: cache, refresh in background */

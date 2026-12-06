@@ -5,7 +5,8 @@ const Cloud = {
     try{
       if(window.supabase) this.sb = supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, {
         auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true },
-        global:{ fetch:(url, o = {}) => { const h = {}; new Headers(o.headers).forEach((v, k) => h[k] = v); return fetch(url, { ...o, headers:h }); } }
+        global:{ fetch:(url, o = {}) => { const h = {}; new Headers(o.headers).forEach((v, k) => h[k] = v); const w = !/^(GET|HEAD)$/i.test(o.method || 'GET') && !/\/auth\/v1\//.test(String(url));   /* any write clears the read cache */
+          if(w && typeof DB !== 'undefined') DB._bust(); const r = fetch(url, { ...o, headers:h }); if(w) r.finally(() => typeof DB !== 'undefined' && DB._bust()).catch(() => {}); return r; } }
       });
     }catch(e){ this.sb = null; }
     return this.sb;

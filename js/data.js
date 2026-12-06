@@ -1,8 +1,11 @@
 /* data.js - shared helpers used by every page file: database access, formatting, small UI builders */
 const DB = {
-  err:{},
+  err:{}, _m:new Map(),   /* short memory cache: opening tabs again within 20 s is instant; any write clears it */
+  _fresh(k, fn){ const h = this._m.get(k); if(h && Date.now() - h.t < 20000) return h.p; const p = fn().catch(e => { this._m.delete(k); throw e; }); this._m.set(k, { t:Date.now(), p }); return p; },
+  _bust(){ this._m.clear(); },
   /* read a table (falls back to the last copy saved on this device when offline) */
-  async get(table, o = {}){
+  get(table, o = {}){ if(!Cloud.sb || o.nocache || (o.f && !o.key)) return this._get(table, o); return this._fresh('g|' + table + '|' + (o.key || '') + '|' + (o.cols || '') + '|' + (o.order || '') + '|' + (o.limit || '') + '|' + (o.f ? o.f.toString() : ''), () => this._get(table, o)); },
+  async _get(table, o = {}){
     const ck = 'c_' + (o.key || table);
     if(!Cloud.sb) return LS.get(ck, []);
     try{
@@ -25,11 +28,11 @@ const DB = {
       LS.set('c_' + (o.key || table), out); return out;
     }catch(e){ DB.err[table] = e.message; return LS.get('c_' + (o.key || table), []); }
   },
-  async ins(table, rows){ const { data, error } = await Cloud.sb.from(table).insert(rows).select(); if(error) throw error; return data; },
-  async upd(table, patch, col, v){ const { error } = await Cloud.sb.from(table).update(patch).eq(col, v); if(error) throw error; },
-  async del(table, col, v){ const { error } = await Cloud.sb.from(table).delete().eq(col, v); if(error) throw error; },
-  async ups(table, rows, conflict, ignore){ const { error } = await Cloud.sb.from(table).upsert(rows, conflict ? { onConflict:conflict, ignoreDuplicates:!!ignore } : undefined); if(error) throw error; },
-  async rpc(fn, args){ const { data, error } = await Cloud.sb.rpc(fn, args); if(error) throw error; return data; }
+  async ins(table, rows){ DB._bust(); const { data, error } = await Cloud.sb.from(table).insert(rows).select(); if(error) throw error; return data; },
+  async upd(table, patch, col, v){ DB._bust(); const { error } = await Cloud.sb.from(table).update(patch).eq(col, v); if(error) throw error; },
+  async del(table, col, v){ DB._bust(); const { error } = await Cloud.sb.from(table).delete().eq(col, v); if(error) throw error; },
+  async ups(table, rows, conflict, ignore){ DB._bust(); const { error } = await Cloud.sb.from(table).upsert(rows, conflict ? { onConflict:conflict, ignoreDuplicates:!!ignore } : undefined); if(error) throw error; },
+  async rpc(fn, args){ DB._bust(); const { data, error } = await Cloud.sb.rpc(fn, args); if(error) throw error; return data; }
 };
 /* run a write; shows an error toast instead of breaking the page. returns null on failure */
 async function safe(fn, ok){

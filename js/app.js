@@ -121,13 +121,21 @@ const App = {
   /* ---- rendering ---- */
   placeholder(label){ return `<div class="card ph">${ic('info')}<h3>${esc(label)}</h3><p>${tr('Coming soon')}</p></div>`; },
   async paint(el, role){
-    const name = this.tab[role], fn = this.pages[role][name], lab = (this.TABS[role].find(x => x[0] === name) || [])[1] || name, id = ++this._pid;
+    const name = this.tab[role], fn = this.pages[role][name], lab = (this.TABS[role].find(x => x[0] === name) || [])[1] || name, id = ++this._pid, key = role + ':' + name;
+    this._html = this._html || {};
+    /* instant feedback: show the last copy of this page (or a light skeleton) right now, then swap in the fresh one */
+    const prev = this._html[key];
+    el.innerHTML = prev || '<div class="skel"><i></i><i></i><i></i></div>'; if(prev) I18n.apply();
+    if(this._anim){ this._anim = false; el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); }
     let html;
     try{ html = fn ? await fn() : this.placeholder(t(lab)); }
     catch(e){ console.error(e); html = `<div class="card ph">${ic('info')}<h3>${esc(t(lab))}</h3><p>${esc(e.message || e)}</p></div>`; }
     if(id !== this._pid) return;                      /* a newer tab was opened meanwhile: drop this old result */
+    this._html[key] = html;
+    if(prev && html === prev) return;                 /* nothing changed */
+    const a = document.activeElement;                 /* do not wipe what the person is typing */
+    if(prev && a && el.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
     el.innerHTML = html; I18n.apply();
-    if(this._anim){ this._anim = false; el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); }
   },
   render(){
     const stu = this.role === 'student';
