@@ -1,4 +1,0 @@
-/* p6.css - PDF report + reminder cards (reuses the portal's own card/field styles; only small additions) */
-#pdf-a,#rem-t{min-height:44px}
-#pdf-r{width:100%;min-height:84px;resize:vertical}
-.acts2{flex-wrap:wrap}
