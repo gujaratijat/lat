@@ -17,7 +17,7 @@ img,svg,video,canvas{max-width:100%}
 .card:last-child{margin-bottom:0}
 /* buttons: M3 shapes, tonal light gradient, 48px touch target, state layer */
 .btn{border-radius:var(--m3-r-pill);min-height:44px;padding:0 var(--sp4);background:linear-gradient(180deg,#fff,#f1f4fb);border:1px solid rgba(31,58,115,.28);transition:box-shadow .15s,background .15s,transform .1s}
-.btn:hover{background:linear-gradient(180deg,#f7f9fe,#e6ecf9);box-shadow:var(--m3-e1)}
+@media(hover:hover){.btn:not(.f):not(.n):not(.y):not(.g):not(.er):not(.ok):not(.wr):not(.o):not(:disabled):hover{background:linear-gradient(180deg,#f7f9fe,#e6ecf9);box-shadow:var(--m3-e1)}}
 .btn.f{background:linear-gradient(180deg,#2a4b94,#1f3a73);border-color:#1f3a73;color:#fff}.btn.f:hover{background:linear-gradient(180deg,#27478c,#18305f);box-shadow:var(--m3-e2)}
 .btn.er{background:linear-gradient(180deg,#d33a3a,#c62828);border-color:#c62828;color:#fff}.btn.ok{background:linear-gradient(180deg,#388e3c,#2e7d32);border-color:#2e7d32;color:#fff}
 .btn.sm{min-height:38px;padding:0 var(--sp3)}.btn.ic-only{width:44px;min-width:44px;padding:0}.btn.sm.ic-only{width:38px;min-width:38px}
@@ -122,3 +122,8 @@ html[lang=gu] .btn,html[lang=gu] .chip,html[lang=gu] .badge,html[lang=gu] .tabs 
 .hero::before,.thero::before{animation:none!important}
 @media(hover:none),(max-width:900px){body::before{animation:none!important}}
 .enter{animation-duration:.15s}
+
+.btn.n,.btn.n:hover,.btn.n:focus,.btn.n:active{background:linear-gradient(180deg,#2f4f93,#1f3a73);color:#fff;border-color:#1f3a73}
+.btn.y,.btn.y:hover,.btn.y:focus,.btn.y:active{background:linear-gradient(180deg,#d9a73f,#c8962e);color:#1b1405;border-color:#c8962e}
+.btn.g,.btn.g:focus,.btn.g:active{background:var(--accent);border-color:var(--accent);color:#1b1405}
+.btn.f,.btn.f:focus,.btn.f:active{color:#fff}
