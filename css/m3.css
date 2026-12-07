@@ -206,3 +206,10 @@ html,body{touch-action:manipulation}
 .bk-tx.bk-ed{display:flex;align-items:flex-start;gap:4px;z-index:6}
 .bk-tx textarea{background:transparent;border:0;border-bottom:1.5px dashed #c8962e;outline:none;padding:0;margin:0;color:#1a2a8c;font:inherit;font-weight:600;line-height:1.25;resize:none;overflow:hidden;-webkit-user-select:text;user-select:text;box-sizing:content-box}
 .bk-xd{border:0;background:#c0392b;color:#fff;width:20px;height:20px;border-radius:10px;font-size:11px;line-height:1;padding:0;cursor:pointer;flex:none}
+
+/* bigger, bolder highlighter button */
+#bk .bk-bar .bk-pen{width:46px;height:46px;min-width:46px;border-radius:14px;background:rgba(255,226,60,.22);color:#ffe23c;border:2px solid rgba(255,226,60,.7);display:grid;place-items:center;padding:0}
+#bk .bk-bar .bk-pen svg{width:28px;height:28px;display:block}
+#bk .bk-bar .bk-pen.on{background:#c8962e!important;color:#1b1405!important;border-color:#fff!important}
+@media(max-width:480px){#bk .bk-bar .bk-pen{width:42px;height:42px;min-width:42px}}
+#bk-zw{backface-visibility:hidden}

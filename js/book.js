@@ -13,7 +13,7 @@ const Book = {
   async open(o){
     this.close(); const name = (App.student.name || 'guest');
     const ov = document.createElement('div'); ov.id = 'bk';
-    ov.innerHTML = `<div class="bk-bar"><b></b><span id="bk-n"></span><button class="ib bk-t" onclick="Book.zoom(1/1.3)" aria-label="Zoom out">−</button><button class="ib bk-t" onclick="Book.zoom(1.3)" aria-label="Zoom in">+</button><button class="ib bk-t" id="bk-sel" onclick="Book.selMode()" title="Select / copy text">Aa</button><button class="ib" style="color:#fff" id="bk-hl" title="Highlight mode" onclick="Book.hlMode()">✎</button><button class="bk-x" onclick="Book.close()" aria-label="Close">✕</button></div>
+    ov.innerHTML = `<div class="bk-bar"><b></b><span id="bk-n"></span><button class="ib bk-t" onclick="Book.zoom(1/1.3)" aria-label="Zoom out">−</button><button class="ib bk-t" onclick="Book.zoom(1.3)" aria-label="Zoom in">+</button><button class="ib bk-t" id="bk-sel" onclick="Book.selMode()" title="Select / copy text">Aa</button><button class="ib bk-t bk-pen" id="bk-hl" title="Highlighter" aria-label="Highlighter" onclick="Book.hlMode()"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M3 21l1.6-5.4L15.2 5l3.8 3.8L8.4 19.4 3 21zM16.6 3.6l1.5-1.5a1.6 1.6 0 012.3 0l1.5 1.5a1.6 1.6 0 010 2.3l-1.5 1.5-3.8-3.8z"/></svg></button><button class="bk-x" onclick="Book.close()" aria-label="Close">✕</button></div>
       <div class="bk-stage" id="bk-st"><div id="bk-zw"><div id="bk-book"></div></div></div><div id="bk-pal" class="pm hidden">${[['yellow', '#ffe23c'], ['green', '#6edc6e'], ['pink', '#ff82b4'], ['blue', '#6ec8ff']].map(([k, c]) => `<button data-c="${k}" style="background:${c}" onclick="Book.pen('${k}')" aria-label="${k}"></button>`).join('')}<button data-c="erase" onclick="Book.pen('erase')" aria-label="Eraser">⌫</button><button onclick="Book.undoInk()" aria-label="Undo">↶</button></div>
       <div class="bk-foot"><button class="btn" onclick="Book.go(-1)">‹</button><input type="range" id="bk-r" min="1" value="1" oninput="Book.pf?.turnToPage(+this.value-1)"><button class="btn" onclick="Book.go(1)">›</button><button class="btn bk-tick" id="bk-tk" onclick="Book.tick()" aria-label="Mark page as read">✓</button><button class="btn bk-cp hidden" id="bk-cp" onclick="Book.copy()" aria-label="Copy">⧉</button></div>`;
     ov.querySelector('b').textContent = o.title; document.body.appendChild(ov); document.body.style.overflow = 'hidden';
@@ -73,12 +73,24 @@ const Book = {
   uiSel(){ const S = this.S; $('#bk').classList.toggle('bk-seln', !!S.sel); $('#bk').classList.toggle('bk-inking', !!S.hlOn); $('#bk-sel').classList.toggle('on', !!S.sel); $('#bk-hl').classList.toggle('on', !!S.hlOn); $('#bk-cp').classList.toggle('hidden', !S.sel); $('#bk-pal').classList.toggle('hidden', !S.hlOn); },
   async copy(){ const S = this.S; let txt = String(getSelection()).trim(); if(!txt){ const d = document.createElement('div'); const pg = S.pages[S.cur]; d.innerHTML = pg && pg.html || ''; txt = d.innerText.trim(); }
     if(!txt) return toast('Nothing to copy on this page', 'warn'); try{ await navigator.clipboard.writeText(txt); toast('Copied', 'ok'); }catch(e){ const a = document.createElement('textarea'); a.value = txt; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); toast('Copied', 'ok'); }catch(_){ toast('Could not copy', 'err'); } a.remove(); } },
-  go(dir){ const S = this.S, pf = this.pf; if(!pf) return; const to = S.cur + dir; if(to < 0 || to >= S.pages.length) return; clearTimeout(S.gt);
-    if(dir > 0){ try{ pf.flipNext(); }catch(_){} clearTimeout(S.gt); S.gt = setTimeout(() => { if(S.cur !== to){ try{ pf.turnToPage(to); }catch(_){} if(S.cur !== to) this.mark(to); } }, 900); return; }
-    /* going back: own page-turn animation (the library's flipPrev is unreliable), then jump to the page */
-    const zw = $('#bk-zw'); try{ pf.turnToPage(to); }catch(_){} if(S.cur !== to) this.mark(to);
-    if(zw && zw.animate && !(matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)){ zw.style.transformOrigin = '0 50%';
-      zw.animate([{ transform:'perspective(1100px) rotateY(-78deg)', filter:'brightness(.55)', opacity:.35 }, { transform:'perspective(1100px) rotateY(-22deg)', filter:'brightness(.85)', opacity:.9, offset:.55 }, { transform:'perspective(1100px) rotateY(0deg)', filter:'brightness(1)', opacity:1 }], { duration:420, easing:'cubic-bezier(.22,.7,.3,1)' }); } },
+  /* ---- page turn: the page follows the finger and bends around the spine; same style in both directions ---- */
+  tf(sgn, ang){ return `perspective(1100px) rotateY(${sgn * ang}deg)`; },
+  drag(dx, reset){ const S = this.S, zw = $('#bk-zw'), st = $('#bk-st'); if(!zw) return; if(reset || !dx){ S.ang = 0; return this.snap(); }
+    const dir = dx < 0 ? 1 : -1, to = S.cur + dir, ok = to >= 0 && to < S.pages.length, a = Math.min(1, Math.abs(dx) / (st.clientWidth * .85)), ang = ok ? a * 84 : a * 9;
+    S.ang = ang; S.dir = dir; zw.style.transformOrigin = dir > 0 ? '0 50%' : '100% 50%'; zw.style.transform = this.tf(-dir, ang); zw.style.filter = `brightness(${1 - ang / 190})`; zw.style.willChange = 'transform'; },
+  snap(){ const S = this.S, zw = $('#bk-zw'); if(!zw) return; const sgn = -(S.dir || 1), ang = S.ang || 0; zw.style.transform = ''; zw.style.filter = ''; if(ang > .5 && zw.animate) zw.animate([{ transform:this.tf(sgn, ang), filter:`brightness(${1 - ang / 190})` }, { transform:this.tf(sgn, 0), filter:'brightness(1)' }], { duration:200, easing:'ease-out' }); S.ang = 0; },
+  release(dx){ const S = this.S, st = $('#bk-st'), dir = dx < 0 ? 1 : -1, to = S.cur + dir; if(Math.abs(dx) > st.clientWidth * .2 && to >= 0 && to < S.pages.length) this.turn(dir, S.ang || 0); else this.snap(); },
+  go(dir){ const S = this.S, to = S.cur + dir; if(!this.pf || S.busy || to < 0 || to >= S.pages.length) return; this.turn(dir, 0); },
+  turn(dir, ang0){ const S = this.S, zw = $('#bk-zw'), to = S.cur + dir; if(!zw || S.busy) return; S.busy = true; clearTimeout(S.gt);
+    const sgn = -dir, fin = () => { zw.style.transform = ''; zw.style.filter = ''; zw.style.transformOrigin = ''; zw.style.willChange = ''; S.busy = false; };
+    const land = () => { try{ this.pf.turnToPage(to); }catch(_){} if(S.cur !== to) this.mark(to); };
+    S.gt = setTimeout(() => { if(S.busy){ land(); fin(); } }, 1400);
+    if(!zw.animate){ land(); return fin(); }
+    zw.style.transformOrigin = dir > 0 ? '0 50%' : '100% 50%';
+    const out = zw.animate([{ transform:this.tf(sgn, ang0), filter:`brightness(${1 - ang0 / 190})` }, { transform:this.tf(sgn, 88), filter:'brightness(.55)' }], { duration:Math.max(90, 230 * (88 - ang0) / 88), easing:'ease-in', fill:'forwards' });
+    out.onfinish = () => { land(); zw.style.transformOrigin = dir > 0 ? '100% 50%' : '0 50%';
+      const inn = zw.animate([{ transform:this.tf(-sgn, 55), filter:'brightness(.6)' }, { transform:this.tf(-sgn, 0), filter:'brightness(1)' }], { duration:300, easing:'cubic-bezier(.2,.75,.3,1)' });
+      inn.onfinish = () => { out.cancel(); clearTimeout(S.gt); fin(); }; }; },
   gestures(){ const st = $('#bk-st'), S = this.S; if(!st) return; let d0 = 0, z0 = 1; const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
     st.addEventListener('touchstart', e => { if(e.touches.length === 2){ d0 = dist(e.touches); z0 = S.zoom; } }, { passive:true, capture:true });
     st.addEventListener('touchmove', e => { if(e.touches.length === 2 && d0){ e.preventDefault(); const t = e.touches; this.zoom(((dist(t) / d0) * z0) / S.zoom, (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2); } }, { passive:false, capture:true });
@@ -87,12 +99,18 @@ const Book = {
       this.focus(); });   /* tap only shows / hides the bars; pages change by swipe (or the ‹ › buttons) */
     S.ft = setTimeout(() => this.focus(true), 3500);
     /* swipe left = next page, swipe right = previous page (own handler, works in both directions) */
-    let sx = 0, sy = 0, multi = false, down = false;
-    const sw0 = (x, y) => { sx = x; sy = y; down = true; }, sw1 = (x, y) => { if(!down) return; down = false; if(multi || S.zoom > 1.001 || S.sel || S.hlOn) return; const dx = x - sx, dy = y - sy;
-      if(Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4){ S.swiped = Date.now(); this.go(dx < 0 ? 1 : -1); } };
-    st.addEventListener('touchstart', e => { if(e.touches.length > 1) multi = true; else { multi = false; sw0(e.touches[0].clientX, e.touches[0].clientY); } }, { passive:true, capture:true });
+    let sx = 0, sy = 0, multi = false, down = false, drag = false;
+    const off = () => S.busy || S.zoom > 1.001 || S.sel || S.hlOn || S.ne;
+    const sw0 = (x, y) => { sx = x; sy = y; down = true; drag = false; };
+    const swm = (x, y, e) => { if(!down || multi || off()) return; const dx = x - sx, dy = y - sy; if(!drag){ if(Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) drag = true; else return; }
+      S.swiped = Date.now(); if(e && e.cancelable) e.preventDefault(); this.drag(dx); };
+    const sw1 = (x, y) => { if(!down) return; down = false; if(!drag) return; drag = false; if(multi || off()) return this.drag(0, true); this.release(x - sx); };
+    st.addEventListener('touchstart', e => { if(e.touches.length > 1){ multi = true; if(drag){ drag = false; this.drag(0, true); } } else { multi = false; sw0(e.touches[0].clientX, e.touches[0].clientY); } }, { passive:true, capture:true });
+    st.addEventListener('touchmove', e => { if(e.touches.length === 1) swm(e.touches[0].clientX, e.touches[0].clientY, e); }, { passive:false, capture:true });
     st.addEventListener('touchend', e => { if(e.touches.length === 0 && e.changedTouches.length) sw1(e.changedTouches[0].clientX, e.changedTouches[0].clientY); }, { passive:true, capture:true });
+    st.addEventListener('touchcancel', () => { if(drag){ drag = false; down = false; this.drag(0, true); } }, { passive:true, capture:true });
     st.addEventListener('mousedown', e => { multi = false; sw0(e.clientX, e.clientY); }, true);
+    st.addEventListener('mousemove', e => { if(e.buttons) swm(e.clientX, e.clientY, e); }, true);
     st.addEventListener('mouseup', e => sw1(e.clientX, e.clientY), true);
     st.addEventListener('wheel', e => { if(e.ctrlKey){ e.preventDefault(); this.zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX, e.clientY); } }, { passive:false });
     /* while zoomed or selecting, the page-flip library must not see swipes (they scroll / select instead) */
@@ -177,4 +195,4 @@ const Book = {
   close(){ const S = this.S; if(S){ clearTimeout(S.timer); clearTimeout(S.ft); this.save(); } if(this.pf){ try{ this.pf.destroy(); }catch(e){} this.pf = null; } $('#bk')?.remove(); document.body.style.overflow = ''; }
 };
 let _bkrz; addEventListener('resize', () => { if(!$('#bk') || !Book.S) return; clearTimeout(_bkrz); _bkrz = setTimeout(() => Book.build(Book.S.cur), 250); });
-addEventListener('keydown', e => { if(!$('#bk')) return; if(e.key === 'ArrowRight') Book.pf?.flipNext(); if(e.key === 'ArrowLeft') Book.pf?.flipPrev(); if(e.key === 'Escape') Book.close(); });
+addEventListener('keydown', e => { if(!$('#bk')) return; if(e.key === 'ArrowRight') Book.go(1); if(e.key === 'ArrowLeft') Book.go(-1); if(e.key === 'Escape') Book.close(); });
