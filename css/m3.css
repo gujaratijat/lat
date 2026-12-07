@@ -230,3 +230,17 @@ html,body{touch-action:manipulation}
 @keyframes bkspin{to{transform:rotate(360deg)}}
 .bk-pb{width:min(240px,70vw);height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}
 .bk-pb i{display:block;height:100%;width:3%;background:linear-gradient(90deg,#c8962e,#ffd36b);transition:width .25s}
+
+#ld-pop{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;background:rgba(15,20,35,.28);pointer-events:none;transition:opacity .3s;animation:ldin .2s ease-out}
+#ld-pop.out{opacity:0}
+@keyframes ldin{from{opacity:0}to{opacity:1}}
+.ld-card{display:grid;justify-items:center;gap:10px;background:#fff;color:#1f3a73;padding:22px 28px;border-radius:22px;box-shadow:0 18px 50px rgba(0,0,0,.35);min-width:210px}
+.ld-card .bk-sp{width:38px;height:38px;border-color:rgba(31,58,115,.15);border-top-color:#c8962e}
+.ld-pc{font-size:30px;font-weight:700}
+.ld-card .bk-pb{background:rgba(31,58,115,.14)}
+.ld-card small{color:#5a6785}
+
+.bk-fl{background:#f4efe3}
+.bk-tx.mv{outline:1.5px dashed #c8962e;outline-offset:3px;z-index:7}
+.bk-tx:not(.bk-ed){cursor:grab}
+.bk-fl{position:absolute;inset:0}

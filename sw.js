@@ -3,9 +3,9 @@
    - CDN scripts / fonts: cached after first use
    - Supabase (data + login + functions): NEVER touched, always goes straight to the network
    - daily reminder: shows a notification (also from Periodic Background Sync where the phone allows it) */
-const VER = 'bec-v22', CFG_CACHE = 'bec-cfg';
+const VER = 'bec-v23', CFG_CACHE = 'bec-cfg';
 const SHELL = ['./', 'index.html', 'theme.css', 'pages.css', 'css/p6.css', 'manifest.webmanifest', 'assets/bharat-logo.svg', 'icons/icon-192.png', 'icons/icon-512.png',
-  'js/kill.js', 'js/config.js', 'js/i18n.js', 'js/i18n-p6.js', 'js/data.js', 'js/cloud.js', 'js/core.js', 'js/auth.js', 'js/s-profile.js', 'js/app.js', 'js/guard.js', 'js/pull.js', 'js/pwa.js', 'js/pdf.js',
+  'js/kill.js', 'js/config.js', 'js/i18n.js', 'js/i18n-p6.js', 'js/data.js', 'js/loader.js', 'js/cloud.js', 'js/core.js', 'js/auth.js', 'js/s-profile.js', 'js/app.js', 'js/guard.js', 'js/pull.js', 'js/pwa.js', 'js/pdf.js',
   'js/s-daily.js', 'js/s-results.js', 'js/s-status.js', 'js/s-study.js', 'js/s-tests.js', 'js/t-attendance.js', 'js/t-learning.js', 'js/t-material.js', 'js/t-reports.js', 'js/t-settings.js', 'js/t-students.js', 'js/t-tests.js', 'js/book.js', 'js/dash.js', 'js/report.js'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(VER).then(c => Promise.all(SHELL.map(u => c.add(new Request(u, { cache:'reload' })).catch(() => {})))).then(() => self.skipWaiting())); });

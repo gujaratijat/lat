@@ -18,7 +18,7 @@ const Book = {
       <div class="bk-foot"><button class="btn" onclick="Book.go(-1)">‹</button><input type="range" id="bk-r" min="1" value="1" oninput="Book.pf?.turnToPage(+this.value-1)"><button class="btn" onclick="Book.go(1)">›</button><button class="btn bk-tick" id="bk-tk" onclick="Book.tick()" aria-label="Mark page as read">✓</button><button class="btn bk-cp hidden" id="bk-cp" onclick="Book.copy()" aria-label="Copy">⧉</button></div>`;
     ov.querySelector('b').textContent = o.title; ov.insertAdjacentHTML('beforeend', '<div id="bk-ld"><div class="bk-sp"></div><b id="bk-pc">0%</b><div class="bk-pb"><i id="bk-pbi"></i></div><small id="bk-pt"></small></div>'); document.body.appendChild(ov); document.body.style.overflow = 'hidden';
     const S = this.S = { name, key:o.key, pages:[], cur:0, read:new Set(), hl:[], hlOn:false, sel:false, zoom:1, timer:null, sv:null };
-    this.prog(3, 'Opening…'); const pfP = loadJS(this.CDN.pf); pfP.catch(() => {}); const userP = this.userData(name, o.key); userP.catch(() => {});
+    this.ld = Loader.run(n => { const a = $('#bk-pc'); if(a){ a.textContent = n + '%'; $('#bk-pbi').style.width = n + '%'; } }); this.prog(3, 'Opening…'); const pfP = loadJS(this.CDN.pf); pfP.catch(() => {}); const userP = this.userData(name, o.key); userP.catch(() => {});
     try{
       let pdfLoaded = false; const npdf = o.items.filter(x => x.type === 'pdf').length || 1; let pi = 0;
       for(const it of o.items){
@@ -34,7 +34,7 @@ const Book = {
     S.hl = ud.hl; this.prog(88, 'Preparing page…');
     this.gestures(); this.inkInit(); this.build(S.cur);
   },
-  prog(pc, txt){ const a = $('#bk-pc'); if(!a) return; pc = Math.max(this._pc || 0, Math.min(100, Math.round(pc))); if(pc < 3) pc = 3; this._pc = pc; a.textContent = pc + '%'; $('#bk-pbi').style.width = pc + '%'; if(txt) $('#bk-pt').textContent = t(txt); },
+  prog(pc, txt){ if(!this.ld) return; this.ld.real = Math.max(this.ld.real, pc); if(txt){ const e = $('#bk-pt'); if(e) e.textContent = t(txt); } },
   async userData(name, key){ const out = { sv:null, hl:[] }; const lz = (async () => { out.sv = await this.load(name, key); })(); const hh = (async () => { if(Cloud.sb) try{ const r = await Cloud.sb.from('material_highlights').select('*').eq('student_name', name).eq('material_key', key); out.hl = r.data || []; }catch(e){} })(); await Promise.all([lz, hh]); return out; },
   warm(){ try{ loadJS(this.CDN.pf).catch(() => {}); loadJS(this.CDN.pdf).then(() => { try{ pdfjsLib.GlobalWorkerOptions.workerSrc = this.CDN.wk; }catch(_){} }).catch(() => {}); }catch(_){} },
   async load(name, key){ name = name || this.S.name; key = key || this.S.key; const loc = LS.get('bk_' + name + '_' + key, null); let best = loc || {};
@@ -47,7 +47,7 @@ const Book = {
     box.style.width = (por ? pw : pw * 2) + 'px'; box.style.height = ph + 'px'; S.bw = por ? pw : pw * 2; S.bh = ph; this.applyZoom(); box.style.setProperty('--fs', Math.max(11, pw / 28) + 'px');
     S.pages.forEach((p, i) => { const d = document.createElement('div'); d.className = 'bk-pg'; d.dataset.i = i; d.dataset.density = 'soft'; this.fill(d, p, i); box.appendChild(d); });
     const pf = new St.PageFlip(box, { width:pw, height:ph, size:'stretch', minWidth:por ? Math.floor(pw * .8) : 150, maxWidth:2400, disableFlipByClick:true, minHeight:200, maxHeight:2000, showCover:false, usePortrait:por, startPage:start, mobileScrollSupport:false, maxShadowOpacity:.4, flippingTime:600, useMouseEvents:false });
-    pf.loadFromHTML(box.querySelectorAll('.bk-pg')); pf.on('flip', e => this.mark(e.data)); this.pf = pf; const first = this.render(start); setTimeout(() => this.mark(start), 0); Promise.race([first, new Promise(r => setTimeout(r, 6000))]).then(() => { this.prog(100); const l = $('#bk-ld'); if(l){ l.classList.add('out'); setTimeout(() => l.remove(), 350); } });
+    pf.loadFromHTML(box.querySelectorAll('.bk-pg')); pf.on('flip', e => this.mark(e.data)); this.pf = pf; const first = this.render(start); setTimeout(() => this.mark(start), 0); Promise.race([first, new Promise(r => setTimeout(r, 6000))]).then(() => { const r = this.ld; this.ld = null; if(r) r.finish(() => { const l = $('#bk-ld'); if(l){ l.classList.add('out'); setTimeout(() => l.remove(), 350); } }); });
   },
   fill(d, p, i){
     if(p.t === 'cover') d.innerHTML = `<div class="bk-txt center" style="display:grid;place-content:center;height:100%;background:linear-gradient(160deg,#1f3a73,#2c4d92);color:#fff"><div style="font-size:1.8em;font-weight:700">${esc(p.title)}</div><div style="margin-top:10px;opacity:.8">${esc(p.sub)}</div><div style="margin-top:24px;color:#c8962e">${esc(CFG.ORG)}</div></div>`;
@@ -88,7 +88,7 @@ const Book = {
     S.snaps = [...pg.querySelectorAll('canvas')].map(c => this.snapImg(c));
     const ov = document.createElement('div'); ov.className = 'bk-curl'; ov.style.cssText = `left:${r.left - sr.left}px;top:${r.top - sr.top}px;width:${w}px;height:${h}px`;
     const shd = document.createElement('div'), stay = document.createElement('div'), fw = document.createElement('div'), fl = document.createElement('div'), fs = document.createElement('div');
-    shd.className = 'bk-csh'; stay.className = 'bk-cl'; fw.className = 'bk-fw'; fl.className = 'bk-fl'; fs.className = 'bk-fs'; stay.appendChild(this.clone(pg, w, h)); fl.appendChild(this.clone(pg, w, h)); fl.appendChild(fs); fw.appendChild(fl); ov.append(shd, stay, fw);
+    shd.className = 'bk-csh'; stay.className = 'bk-cl'; fw.className = 'bk-fw'; fl.className = 'bk-fl'; fs.className = 'bk-fs'; stay.appendChild(this.clone(pg, w, h)); fl.appendChild(fs); fw.appendChild(fl); ov.append(shd, stay, fw);
     st.appendChild(ov); S.cv = { ov, shd, stay, fw, fl, fs, dir, w, h, cy, corner, to, base:S.cur, p:0, dy:0 };
     try{ this.pf.turnToPage(to); }catch(_){} if(S.cur !== to) this.mark(to); this.setCurl(0); return true; },
   setCurl(p, dy){ const v = this.S.cv; if(!v) return; v.p = p; if(dy != null) v.dy = dy; const { w, h, cy, dir } = v, mx = x => dir > 0 ? x : w - x, hid = 'polygon(0 0,0 0,0 0)';
@@ -104,7 +104,7 @@ const Book = {
     /* shading: gradient measured from the crease into the flap (paper back) and onto the page underneath */
     const dx = -rnx, dy2 = -ny, ang = Math.atan2(dx, -dy2), L = Math.abs(w * Math.sin(ang)) + Math.abs(h * Math.cos(ang)), tm = ((rMx - w / 2) * dx + (My - h / 2) * dy2 + L / 2) / L * 100, px = n => (n / L * 100).toFixed(2), d = (ang * 180 / Math.PI).toFixed(2);
     const fade = Math.min(1, p * 5);
-    v.fs.style.background = `linear-gradient(${d}deg,rgba(0,0,0,${(.5 * fade).toFixed(2)}) ${tm.toFixed(2)}%,rgba(255,255,255,${(.5 * fade).toFixed(2)}) ${(tm + +px(26)).toFixed(2)}%,rgba(0,0,0,${(.1 * fade).toFixed(2)}) ${(tm + +px(90)).toFixed(2)}%,rgba(0,0,0,${(.2 * fade).toFixed(2)}) 100%),rgba(246,241,230,.76)`;
+    v.fs.style.background = `linear-gradient(${d}deg,rgba(0,0,0,${(.5 * fade).toFixed(2)}) ${tm.toFixed(2)}%,rgba(255,255,255,${(.5 * fade).toFixed(2)}) ${(tm + +px(26)).toFixed(2)}%,rgba(0,0,0,${(.1 * fade).toFixed(2)}) ${(tm + +px(90)).toFixed(2)}%,rgba(0,0,0,${(.2 * fade).toFixed(2)}) 100%)`;
     v.shd.style.clipPath = fps; v.shd.style.background = `linear-gradient(${d}deg,rgba(0,0,0,${(.3 * fade).toFixed(2)}) ${tm.toFixed(2)}%,rgba(0,0,0,0) ${(tm + +px(46)).toFixed(2)}%)`; },
   animP(to, ms, done){ const v = this.S.cv; if(!v) return done && done(); const p0 = v.p, t0 = performance.now(), d = Math.max(60, ms * Math.abs(to - p0)); const step = t => { const k = Math.min(1, (t - t0) / d), e = k < .5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k); this.setCurl(p0 + (to - p0) * e); if(k < 1) requestAnimationFrame(step); else done && done(); }; requestAnimationFrame(step); },
   curlEnd(commit){ const S = this.S, v = S.cv; if(!v) return; if(!commit){ try{ this.pf.turnToPage(v.base); }catch(_){} if(S.cur !== v.base) this.mark(v.base); } v.ov.remove(); S.cv = null; },
@@ -133,11 +133,11 @@ const Book = {
     const swm = (x, y, e) => { if(!down || multi || off()) return; const dx = x - sx, dy = y - sy; if(!drag){ if(Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) drag = true; else return; }
       S.swiped = Date.now(); if(e && e.cancelable) e.preventDefault(); this.drag(dx, false, dy, sy); };
     const sw1 = (x, y) => { if(!down) return; down = false; if(!drag) return; drag = false; if(multi || off()) return this.drag(0, true); this.release(x - sx); };
-    st.addEventListener('touchstart', e => { if(e.touches.length > 1){ multi = true; if(drag){ drag = false; this.drag(0, true); } } else { multi = false; sw0(e.touches[0].clientX, e.touches[0].clientY); } }, { passive:true, capture:true });
+    st.addEventListener('touchstart', e => { if(e.target.closest && e.target.closest('.bk-tx')){ down = false; return; } if(e.touches.length > 1){ multi = true; if(drag){ drag = false; this.drag(0, true); } } else { multi = false; sw0(e.touches[0].clientX, e.touches[0].clientY); } }, { passive:true, capture:true });
     st.addEventListener('touchmove', e => { if(e.touches.length === 1) swm(e.touches[0].clientX, e.touches[0].clientY, e); }, { passive:false, capture:true });
     st.addEventListener('touchend', e => { if(e.touches.length === 0 && e.changedTouches.length) sw1(e.changedTouches[0].clientX, e.changedTouches[0].clientY); }, { passive:true, capture:true });
     st.addEventListener('touchcancel', () => { if(drag){ drag = false; down = false; this.drag(0, true); } }, { passive:true, capture:true });
-    st.addEventListener('mousedown', e => { multi = false; sw0(e.clientX, e.clientY); }, true);
+    st.addEventListener('mousedown', e => { if(e.target.closest && e.target.closest('.bk-tx')){ down = false; return; } multi = false; sw0(e.clientX, e.clientY); }, true);
     st.addEventListener('mousemove', e => { if(e.buttons) swm(e.clientX, e.clientY, e); }, true);
     st.addEventListener('mouseup', e => sw1(e.clientX, e.clientY), true);
     st.addEventListener('wheel', e => { if(e.ctrlKey){ e.preventDefault(); this.zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX, e.clientY); } }, { passive:false });
@@ -153,7 +153,13 @@ const Book = {
   drawPins(d, i){ if(!d) return; const S = this.S; d.querySelectorAll(':scope > .bk-tx').forEach(x => x.remove()); const fs = Math.max(9, d.clientWidth * .034);
     this.notes(i).forEach((h, n) => { if(S.ne && S.ne.h === h) return; const a = h.anchor || {}, x = a.x != null ? a.x : .06, y = a.y != null ? a.y : Math.min(.9, .03 + n * .05);
       const t = document.createElement('div'); t.className = 'bk-tx'; t.textContent = a.text || ''; t.style.cssText = `left:${x * 100}%;top:${y * 100}%;max-width:${Math.max(20, 96 - x * 100)}%;font-size:${fs}px`;
-      t.onclick = e => { e.stopPropagation(); this.noteOpen(d, i, x, y, h); }; d.appendChild(t); }); },
+      let g = null; t.style.touchAction = 'none';
+      t.onpointerdown = e => { e.stopPropagation(); try{ t.setPointerCapture(e.pointerId); }catch(_){} g = { cx:e.clientX, cy:e.clientY, ox:x, oy:y, nx:x, ny:y, mv:false }; };
+      t.onpointermove = e => { if(!g) return; const r = d.getBoundingClientRect(); if(!g.mv && Math.hypot(e.clientX - g.cx, e.clientY - g.cy) < 6) return; g.mv = true; e.preventDefault();
+        g.nx = Math.min(.96, Math.max(0, g.ox + (e.clientX - g.cx) / r.width)); g.ny = Math.min(.97, Math.max(0, g.oy + (e.clientY - g.cy) / r.height)); t.style.left = g.nx * 100 + '%'; t.style.top = g.ny * 100 + '%'; t.classList.add('mv'); };
+      t.onpointerup = async e => { e.stopPropagation(); const q = g; g = null; t.classList.remove('mv'); if(!q) return; if(!q.mv){ this.noteOpen(d, i, x, y, h); return; }
+        S.swiped = Date.now(); h.anchor = { ...h.anchor, x:+q.nx.toFixed(4), y:+q.ny.toFixed(4) }; if(Cloud.sb && h.id && !String(h.id).startsWith('l')) try{ await Cloud.sb.from('material_highlights').update({ anchor:h.anchor }).eq('id', h.id); }catch(_){} this.drawPins(d, i); };
+      t.onpointercancel = () => { g = null; t.classList.remove('mv'); }; d.appendChild(t); }); },
   decor(d, i){ this.drawRects(d, i); this.drawInk(d, i); this.drawPins(d, i); },
   pageEl(i){ return document.querySelector(`#bk-book .bk-pg[data-i="${i}"]`); },
   async undoInk(){ const S = this.S, h = (S.undo || []).pop(); if(!h){ toast('Nothing to undo', 'info'); return; } await this.rmHl(h); },
