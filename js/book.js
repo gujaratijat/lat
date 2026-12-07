@@ -120,7 +120,7 @@ const Book = {
     if(v.p > .25 || fast) this.animP(1.02, 420, () => { S.busyAnim = false; this.curlEnd(true); }); else this.animP(0, 320, () => { S.busyAnim = false; this.curlEnd(false); }); },
   go(dir){ const S = this.S, to = S.cur + dir; if(!this.pf || S.busyAnim || S.cv || to < 0 || to >= S.pages.length) return; if(!this.curlStart(dir)) return; S.busyAnim = true; this.animP(1.02, 650, () => { S.busyAnim = false; this.curlEnd(true); }); },
   gestures(){ const st = $('#bk-st'), S = this.S; if(!st) return; let d0 = 0, z0 = 1; const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
-    st.addEventListener('touchstart', e => { if(e.touches.length === 2){ d0 = dist(e.touches); z0 = S.zoom; } }, { passive:true, capture:true });
+    st.addEventListener('touchstart', e => { if(e.touches.length === 2 && ![...e.touches].some(q => q.target && q.target.closest && q.target.closest('.bk-tx'))){ d0 = dist(e.touches); z0 = S.zoom; } else if(e.touches.length === 2) d0 = 0; }, { passive:true, capture:true });
     st.addEventListener('touchmove', e => { if(e.touches.length === 2 && d0){ e.preventDefault(); const t = e.touches; this.zoom(((dist(t) / d0) * z0) / S.zoom, (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2); } }, { passive:false, capture:true });
     st.addEventListener('touchend', e => { if(e.touches.length < 2) d0 = 0; }, { passive:true, capture:true });
     st.addEventListener('click', e => { if(Date.now() - (S.swiped || 0) < 500 || Date.now() - (S.lpAt || 0) < 700 || e.target.closest('.bk-tx')) return; if(S.zoom > 1.001 || S.sel || S.hlOn || e.target.closest('.bk-rc')) return; const r = st.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
@@ -152,14 +152,16 @@ const Book = {
   /* notes = plain text written straight on the page (tap and hold to start, tap the text to edit, empty it to delete) */
   drawPins(d, i){ if(!d) return; const S = this.S; d.querySelectorAll(':scope > .bk-tx').forEach(x => x.remove()); const fs = Math.max(9, d.clientWidth * .034);
     this.notes(i).forEach((h, n) => { if(S.ne && S.ne.h === h) return; const a = h.anchor || {}, x = a.x != null ? a.x : .06, y = a.y != null ? a.y : Math.min(.9, .03 + n * .05);
-      const t = document.createElement('div'); t.className = 'bk-tx'; t.textContent = a.text || ''; t.style.cssText = `left:${x * 100}%;top:${y * 100}%;max-width:${Math.max(20, 96 - x * 100)}%;font-size:${fs}px`;
-      let g = null; t.style.touchAction = 'none';
-      t.onpointerdown = e => { e.stopPropagation(); try{ t.setPointerCapture(e.pointerId); }catch(_){} g = { cx:e.clientX, cy:e.clientY, ox:x, oy:y, nx:x, ny:y, mv:false }; };
-      t.onpointermove = e => { if(!g) return; const r = d.getBoundingClientRect(); if(!g.mv && Math.hypot(e.clientX - g.cx, e.clientY - g.cy) < 6) return; g.mv = true; e.preventDefault();
+      const t = document.createElement('div'); t.className = 'bk-tx'; t.textContent = a.text || ''; t.style.cssText = `left:${x * 100}%;top:${y * 100}%;max-width:${Math.max(20, 96 - x * 100)}%;font-size:${fs * (a.s || 1)}px`;
+      let g = null, pz = null; const pt = new Map(); t.style.touchAction = 'none'; const dd = () => { const q = [...pt.values()]; return Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]) || 1; };
+      t.onpointerdown = e => { e.stopPropagation(); try{ t.setPointerCapture(e.pointerId); }catch(_){} pt.set(e.pointerId, [e.clientX, e.clientY]);
+        if(pt.size === 2){ g = null; pz = { d0:dd(), s0:a.s || 1, s:a.s || 1 }; S.swiped = Date.now(); return; } if(pt.size === 1) g = { cx:e.clientX, cy:e.clientY, ox:x, oy:y, nx:x, ny:y, mv:false }; };
+      t.onpointermove = e => { if(pt.has(e.pointerId)) pt.set(e.pointerId, [e.clientX, e.clientY]); if(pz && pt.size >= 2){ e.preventDefault(); pz.s = Math.min(5, Math.max(.5, pz.s0 * dd() / pz.d0)); t.style.fontSize = fs * pz.s + 'px'; return; } if(!g) return; const r = d.getBoundingClientRect(); if(!g.mv && Math.hypot(e.clientX - g.cx, e.clientY - g.cy) < 6) return; g.mv = true; e.preventDefault();
         g.nx = Math.min(.96, Math.max(0, g.ox + (e.clientX - g.cx) / r.width)); g.ny = Math.min(.97, Math.max(0, g.oy + (e.clientY - g.cy) / r.height)); t.style.left = g.nx * 100 + '%'; t.style.top = g.ny * 100 + '%'; t.classList.add('mv'); };
-      t.onpointerup = async e => { e.stopPropagation(); const q = g; g = null; t.classList.remove('mv'); if(!q) return; if(!q.mv){ this.noteOpen(d, i, x, y, h); return; }
+      t.onpointerup = async e => { e.stopPropagation(); pt.delete(e.pointerId); if(pz){ const z = pz; if(pt.size > 0) return; pz = null; g = null; S.swiped = Date.now(); h.anchor = { ...h.anchor, s:+z.s.toFixed(3) }; if(Cloud.sb && h.id && !String(h.id).startsWith('l')) try{ await Cloud.sb.from('material_highlights').update({ anchor:h.anchor }).eq('id', h.id); }catch(_){} this.drawPins(d, i); return; }
+        const q = g; g = null; t.classList.remove('mv'); if(!q) return; if(!q.mv){ this.noteOpen(d, i, x, y, h); return; }
         S.swiped = Date.now(); h.anchor = { ...h.anchor, x:+q.nx.toFixed(4), y:+q.ny.toFixed(4) }; if(Cloud.sb && h.id && !String(h.id).startsWith('l')) try{ await Cloud.sb.from('material_highlights').update({ anchor:h.anchor }).eq('id', h.id); }catch(_){} this.drawPins(d, i); };
-      t.onpointercancel = () => { g = null; t.classList.remove('mv'); }; d.appendChild(t); }); },
+      t.onpointercancel = e => { pt.delete(e.pointerId); g = null; pz = null; t.classList.remove('mv'); }; d.appendChild(t); }); },
   decor(d, i){ this.drawRects(d, i); this.drawInk(d, i); this.drawPins(d, i); },
   pageEl(i){ return document.querySelector(`#bk-book .bk-pg[data-i="${i}"]`); },
   async undoInk(){ const S = this.S, h = (S.undo || []).pop(); if(!h){ toast('Nothing to undo', 'info'); return; } await this.rmHl(h); },
@@ -191,19 +193,20 @@ const Book = {
       if(Cloud.sb) try{ const x = await Cloud.sb.from('material_highlights').insert([row]).select(); if(!x.error && x.data && x.data[0]){ Object.assign(saved, x.data[0]); } }catch(_){} };
     st.addEventListener('pointerup', end); st.addEventListener('pointercancel', e => { ids.delete(e.pointerId); cancel(); }); },
   /* ---- notes: tap and hold on the page; a 📝 pin stays where you pressed ---- */
-  noteOpen(d, i, x, y, h){ const S = this.S; if(S.ne) this.noteClose(); S.ne = { d, i, x, y, h }; this.drawPins(d, i);
+  noteOpen(d, i, x, y, h){ const S = this.S; if(S.ne) this.noteClose(); S.ne = { d, i, x, y, h, s:(h && h.anchor.s) || 1 }; this.drawPins(d, i);
     const w = document.createElement('div'); w.className = 'bk-tx bk-ed'; w.style.cssText = `left:${x * 100}%;top:${y * 100}%;max-width:${Math.max(30, 96 - x * 100)}%`;
-    const ta = document.createElement('textarea'); ta.rows = 1; ta.value = h ? h.anchor.text : ''; ta.placeholder = t('Write here...'); ta.style.fontSize = Math.max(16, d.clientWidth * .034) + 'px';
+    const ta = document.createElement('textarea'); ta.rows = 1; ta.value = h ? h.anchor.text : ''; ta.placeholder = t('Write here...'); const base = d.clientWidth * .034, sz = () => { ta.style.fontSize = Math.max(16, base * S.ne.s) + 'px'; }; sz();
     const fit = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; ta.style.width = Math.min(d.clientWidth * (Math.max(30, 96 - x * 100) / 100), Math.max(120, (ta.value.length + 2) * 9)) + 'px'; }; ta.oninput = fit;
     ta.onkeydown = e => { e.stopPropagation(); if(e.key === 'Escape'){ ta.value = h ? h.anchor.text : ''; ta.blur(); } };
     ta.onblur = () => setTimeout(() => { if(S.ne && S.ne.el === w) this.noteSave(); }, 120);
     const dl = document.createElement('button'); dl.className = 'bk-xd'; dl.textContent = '\u2715'; dl.setAttribute('aria-label', 'Delete'); dl.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); }; dl.onclick = e => { e.stopPropagation(); ta.value = ''; this.noteSave(); };
-    w.append(ta, dl); ['pointerdown', 'click'].forEach(k => w.addEventListener(k, e => e.stopPropagation())); d.appendChild(w); S.ne.el = w; S.ne.ta = ta; fit(); S.neFocus = Date.now(); ta.focus(); },
+    const mk = (txt, f, lab) => { const b = document.createElement('button'); b.className = 'bk-xd bk-zs'; b.textContent = txt; b.setAttribute('aria-label', lab); b.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); }; b.onclick = e => { e.stopPropagation(); if(!S.ne) return; S.ne.s = Math.min(5, Math.max(.5, S.ne.s * f)); sz(); fit(); }; return b; };
+    w.append(ta, mk('A\u2212', 1 / 1.2, 'Smaller'), mk('A+', 1.2, 'Bigger'), dl); ['pointerdown', 'click'].forEach(k => w.addEventListener(k, e => e.stopPropagation())); d.appendChild(w); S.ne.el = w; S.ne.ta = ta; fit(); S.neFocus = Date.now(); ta.focus(); },
   noteClose(){ const n = this.S && this.S.ne; if(!n) return; this.S.ne = null; if(n.el) n.el.remove(); this.drawPins(n.d, n.i); },
   async noteSave(){ const S = this.S, n = S.ne; if(!n) return; const txt = n.ta.value.trim(); S.ne = null; n.el.remove();
     if(!txt){ if(n.h) await this.delNote(n.h.id); this.drawPins(n.d, n.i); return; }
-    if(n.h){ n.h.anchor = { ...n.h.anchor, text:txt.slice(0, 1000), x:n.x, y:n.y }; if(Cloud.sb && n.h.id && !String(n.h.id).startsWith('l')) try{ await Cloud.sb.from('material_highlights').update({ anchor:n.h.anchor }).eq('id', n.h.id); }catch(e){} }
-    else { const row = { student_name:S.name, material_key:S.key, page:n.i, kind:'note', anchor:{ text:txt.slice(0, 1000), x:+n.x.toFixed(4), y:+n.y.toFixed(4) }, color:'yellow' }; let saved = { ...row, id:'l' + Date.now() }; S.hl.push(saved); this.drawPins(n.d, n.i);
+    if(n.h){ n.h.anchor = { ...n.h.anchor, text:txt.slice(0, 1000), x:n.x, y:n.y, s:+n.s.toFixed(3) }; if(Cloud.sb && n.h.id && !String(n.h.id).startsWith('l')) try{ await Cloud.sb.from('material_highlights').update({ anchor:n.h.anchor }).eq('id', n.h.id); }catch(e){} }
+    else { const row = { student_name:S.name, material_key:S.key, page:n.i, kind:'note', anchor:{ text:txt.slice(0, 1000), x:+n.x.toFixed(4), y:+n.y.toFixed(4), s:+n.s.toFixed(3) }, color:'yellow' }; let saved = { ...row, id:'l' + Date.now() }; S.hl.push(saved); this.drawPins(n.d, n.i);
       if(Cloud.sb) try{ const x = await Cloud.sb.from('material_highlights').insert([row]).select(); if(!x.error && x.data && x.data[0]) Object.assign(saved, x.data[0]); }catch(e){} }
     this.drawPins(n.d, n.i); },
   notes(i){ return (this.S.hl || []).filter(h => h.kind === 'note' && h.page === (i == null ? this.S.cur : i)); },

@@ -244,3 +244,4 @@ html,body{touch-action:manipulation}
 .bk-tx.mv{outline:1.5px dashed #c8962e;outline-offset:3px;z-index:7}
 .bk-tx:not(.bk-ed){cursor:grab}
 .bk-fl{position:absolute;inset:0}
+.bk-zs{width:auto!important;min-width:26px;padding:0 5px!important;border-radius:10px!important;background:#1f3a73!important;font-size:11px!important;font-weight:700}
