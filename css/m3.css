@@ -213,3 +213,10 @@ html,body{touch-action:manipulation}
 #bk .bk-bar .bk-pen.on{background:#c8962e!important;color:#1b1405!important;border-color:#fff!important}
 @media(max-width:480px){#bk .bk-bar .bk-pen{width:42px;height:42px;min-width:42px}}
 #bk-zw{backface-visibility:hidden}
+
+/* real-book page curl */
+.bk-curl{position:absolute;z-index:3;pointer-events:none;perspective:1600px;perspective-origin:50% 50%;transform-style:preserve-3d}
+.bk-cs{position:absolute;transform-style:preserve-3d;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.bk-cc{position:absolute;top:0;height:100%;overflow:hidden;background:#fff;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.bk-cd{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+.bk-csh{position:absolute;top:0;height:100%;width:30%;opacity:0;pointer-events:none}
