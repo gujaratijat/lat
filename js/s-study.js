@@ -6,15 +6,16 @@ const Study = {
     const g = SP.gate(); if(g) return g;
     this.mats = await DB.get('materials', { order:'sort_order', limit:1000 });
     const rp = await DB.get('reading_progress', { f:q => q.eq('student_name', App.student.name), key:'rp_' + App.student.name }); this.prog = Object.fromEntries(rp.map(r => [r.material_key, r]));
-    if(App.params?.topic){ const t = App.params.topic; App.params = {}; const m = this.mats.find(x => norm(x.topic) === norm(t)); if(m) setTimeout(() => this.open(this.key(m)), 400); else toast(tr('No material found for {x}', { x:'"' + t + '"' }), 'warn'); }
+    if(App.params?.topic){ const t = App.params.topic; App.params = {}; const m = this.mats.find(x => norm(x.topic) === norm(t)); if(m) setTimeout(() => this.go(this.key(m)), 400); else toast(tr('No material found for {x}', { x:'"' + t + '"' }), 'warn'); }
     const subs = uniq(this.mats.map(m => m.subject || 'General'));
     const chips = `<div class="bar-row"><button class="chip ${this.subj === '' ? 'on' : ''}" onclick="Study.set('')">All</button>${subs.map(s => `<button class="chip ${this.subj === s ? 'on' : ''}" onclick="Study.set(${arg(s)})">${esc(s)}</button>`).join('')}<button class="chip ${this.subj === '__w' ? 'on' : ''}" onclick="Study.set('__w')">📖 Words</button></div>`;
     if(this.subj === '__w') return head('Study', 'Words library') + chips + await this.words();
     const g2 = {}; this.mats.filter(m => !this.subj || (m.subject || 'General') === this.subj).forEach(m => (g2[this.key(m)] = g2[this.key(m)] || []).push(m));
     const cards = Object.entries(g2).map(([k, ms]) => { const p = this.prog[k], pct = p && p.pages_total ? Math.min(100, Math.round(String(p.read_pages || '').split(',').filter(Boolean).length / p.pages_total * 100)) : 0, m = ms[0];
-      return `<div class="card"><div class="ph-row"><b>${esc(m.topic || 'General')}</b><span class="badge">${esc(m.subject || 'General')}</span></div><p class="mut">${ms.length} part${ms.length > 1 ? 's' : ''}${p ? ' • last page ' + ((p.page || 0) + 1) : ''}</p>${bar('Progress', pct + '%' + (p?.completed ? ' ✓' : ''), pct)}<button class="btn f w" style="margin-top:8px" onclick="Study.open(${arg(k)})">${p ? 'Continue' : 'Open'}</button></div>`; }).join('');
+      return `<div class="card"><div class="ph-row"><b>${esc(m.topic || 'General')}</b><span class="badge">${esc(m.subject || 'General')}</span></div><p class="mut">${ms.length} part${ms.length > 1 ? 's' : ''}${p ? ' • last page ' + ((p.page || 0) + 1) : ''}</p>${bar('Progress', pct + '%' + (p?.completed ? ' ✓' : ''), pct)}${ms.some(x => ['text', 'pdf', 'image'].includes(x.type)) ? `<button class="btn f w" style="margin-top:8px" onclick="Study.go(${arg(k)})">📖 ${tr(p ? 'Continue reading' : 'Read')}</button>` : ''}${ms.some(x => !['text', 'pdf', 'image'].includes(x.type)) ? `<button class="btn w" style="margin-top:8px" onclick="Study.open(${arg(k)})">${tr('Videos / links')}</button>` : ''}</div>`; }).join('');
     return head('Study', 'Topic wise booklets') + chips + (cards ? `<div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${cards}</div>` : `<div class="card">${empty('The teacher will add material soon.')}</div>`);
   },
+  go(k){ const ms = this.mats.filter(m => this.key(m) === k); if(ms.some(m => ['text', 'pdf', 'image'].includes(m.type))) this.read(k); else this.open(k); },
   set(s){ this.subj = s; App.render(); },
   ytEmbed(u){ const m = String(u).match(/(?:youtu\.be\/|v=|embed\/)([\w-]{11})/); return m ? 'https://www.youtube-nocookie.com/embed/' + m[1] : null; },
   open(k){
