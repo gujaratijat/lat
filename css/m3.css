@@ -245,3 +245,6 @@ html,body{touch-action:manipulation}
 .bk-tx:not(.bk-ed){cursor:grab}
 .bk-fl{position:absolute;inset:0}
 .bk-zs{width:auto!important;min-width:26px;padding:0 5px!important;border-radius:10px!important;background:#1f3a73!important;font-size:11px!important;font-weight:700}
+
+/* zoomed page: our own finger panning (the stage itself never shows scrollbars) */
+#bk .bk-stage.zm{display:block;overflow:hidden;touch-action:none}
