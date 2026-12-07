@@ -178,3 +178,8 @@ html,body{touch-action:manipulation}
 .bk-pg{background:#fff}.bk-rc{position:absolute;pointer-events:none;mix-blend-mode:multiply;border-radius:2px}
 .bk-rc.yellow{background:rgba(255,226,60,.55)}.bk-rc.green{background:rgba(110,220,110,.5)}.bk-rc.pink{background:rgba(255,130,180,.5)}
 #bk.bk-seln .bk-rc{pointer-events:auto}
+
+/* reader: keep the flipping pages inside the stage so the buttons always stay on top and clickable */
+#bk .bk-stage{z-index:0;isolation:isolate;overflow:hidden}
+#bk .bk-bar,#bk .bk-foot,#bk-pal,#bk-np{z-index:20}
+#bk .stf__parent,#bk .stf__block,#bk .stf__item{max-width:100%}

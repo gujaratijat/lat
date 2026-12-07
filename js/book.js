@@ -43,7 +43,7 @@ const Book = {
     const st = $('#bk-st'), W = st.clientWidth, H = st.clientHeight, R = 1.414, por = W < 720 || W < H, pw = por ? Math.min(W, H / R) : Math.min(W / 2, H / R), ph = pw * R;
     box.style.width = (por ? pw : pw * 2) + 'px'; box.style.height = ph + 'px'; S.bw = por ? pw : pw * 2; S.bh = ph; this.applyZoom(); box.style.setProperty('--fs', Math.max(11, pw / 28) + 'px');
     S.pages.forEach((p, i) => { const d = document.createElement('div'); d.className = 'bk-pg'; d.dataset.i = i; d.dataset.density = 'soft'; this.fill(d, p, i); box.appendChild(d); });
-    const pf = new St.PageFlip(box, { width:pw, height:ph, size:'stretch', minWidth:por ? Math.floor(pw * .8) : 150, maxWidth:2400, disableFlipByClick:true, minHeight:200, maxHeight:2000, showCover:false, usePortrait:por, startPage:start, mobileScrollSupport:false, maxShadowOpacity:.4, flippingTime:600, useMouseEvents:!S.hlOn });
+    const pf = new St.PageFlip(box, { width:pw, height:ph, size:'stretch', minWidth:por ? Math.floor(pw * .8) : 150, maxWidth:2400, disableFlipByClick:true, minHeight:200, maxHeight:2000, showCover:false, usePortrait:por, startPage:start, mobileScrollSupport:false, maxShadowOpacity:.4, flippingTime:600, useMouseEvents:false });
     pf.loadFromHTML(box.querySelectorAll('.bk-pg')); pf.on('flip', e => this.mark(e.data)); this.pf = pf; setTimeout(() => this.mark(start), 0);
   },
   fill(d, p, i){
@@ -80,9 +80,17 @@ const Book = {
     st.addEventListener('touchstart', e => { if(e.touches.length === 2){ d0 = dist(e.touches); z0 = S.zoom; } }, { passive:true });
     st.addEventListener('touchmove', e => { if(e.touches.length === 2 && d0){ e.preventDefault(); const t = e.touches; this.zoom(((dist(t) / d0) * z0) / S.zoom, (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2); } }, { passive:false });
     st.addEventListener('touchend', e => { if(e.touches.length < 2) d0 = 0; }, { passive:true });
-    st.addEventListener('click', e => { if(S.zoom > 1.001 || S.sel || S.hlOn || e.target.closest('.bk-rc')) return; const r = st.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
+    st.addEventListener('click', e => { if(Date.now() - (S.swiped || 0) < 500) return; if(S.zoom > 1.001 || S.sel || S.hlOn || e.target.closest('.bk-rc')) return; const r = st.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
       if(x < .28) this.pf?.flipPrev(); else if(x > .72) this.pf?.flipNext(); else this.focus(); });
     S.ft = setTimeout(() => this.focus(true), 3500);
+    /* swipe left = next page, swipe right = previous page (own handler, works in both directions) */
+    let sx = 0, sy = 0, multi = false, down = false;
+    const sw0 = (x, y) => { sx = x; sy = y; down = true; }, sw1 = (x, y) => { if(!down) return; down = false; if(multi || S.zoom > 1.001 || S.sel || S.hlOn) return; const dx = x - sx, dy = y - sy;
+      if(Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4){ S.swiped = Date.now(); if(dx < 0) this.pf?.flipNext(); else this.pf?.flipPrev(); } };
+    st.addEventListener('touchstart', e => { if(e.touches.length > 1) multi = true; else { multi = false; sw0(e.touches[0].clientX, e.touches[0].clientY); } }, { passive:true });
+    st.addEventListener('touchend', e => { if(e.touches.length === 0 && e.changedTouches.length) sw1(e.changedTouches[0].clientX, e.changedTouches[0].clientY); }, { passive:true });
+    st.addEventListener('mousedown', e => { multi = false; sw0(e.clientX, e.clientY); });
+    st.addEventListener('mouseup', e => sw1(e.clientX, e.clientY));
     st.addEventListener('wheel', e => { if(e.ctrlKey){ e.preventDefault(); this.zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX, e.clientY); } }, { passive:false }); },
   /* ---- notes: private to the student, one list per page ---- */
   notes(i){ return (this.S.hl || []).filter(h => h.kind === 'note' && h.page === (i == null ? this.S.cur : i)); },
