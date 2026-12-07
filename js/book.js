@@ -13,10 +13,8 @@ const Book = {
   async open(o){
     this.close(); const name = (App.student.name || 'guest');
     const ov = document.createElement('div'); ov.id = 'bk';
-    ov.innerHTML = `<div class="bk-bar"><b></b><span id="bk-n"></span><button class="ib bk-t" onclick="Book.zoom(1/1.3)" aria-label="Zoom out">−</button><button class="ib bk-t" onclick="Book.zoom(1.3)" aria-label="Zoom in">+</button><button class="ib bk-t" id="bk-sel" onclick="Book.selMode()" title="Select / copy text">Aa</button><button class="ib bk-t" id="bk-nt" onclick="Book.noteBox()" aria-label="Notes">📝</button><button class="ib" style="color:#fff" id="bk-hl" title="Highlight mode" onclick="Book.hlMode()">✎</button><button class="bk-x" onclick="Book.close()" aria-label="Close">✕</button></div>
+    ov.innerHTML = `<div class="bk-bar"><b></b><span id="bk-n"></span><button class="ib bk-t" onclick="Book.zoom(1/1.3)" aria-label="Zoom out">−</button><button class="ib bk-t" onclick="Book.zoom(1.3)" aria-label="Zoom in">+</button><button class="ib bk-t" id="bk-sel" onclick="Book.selMode()" title="Select / copy text">Aa</button><button class="ib" style="color:#fff" id="bk-hl" title="Highlight mode" onclick="Book.hlMode()">✎</button><button class="bk-x" onclick="Book.close()" aria-label="Close">✕</button></div>
       <div class="bk-stage" id="bk-st"><div id="bk-zw"><div id="bk-book"></div></div></div><div id="bk-pal" class="pm hidden">${[['yellow', '#ffe23c'], ['green', '#6edc6e'], ['pink', '#ff82b4'], ['blue', '#6ec8ff']].map(([k, c]) => `<button data-c="${k}" style="background:${c}" onclick="Book.pen('${k}')" aria-label="${k}"></button>`).join('')}<button data-c="erase" onclick="Book.pen('erase')" aria-label="Eraser">⌫</button><button onclick="Book.undoInk()" aria-label="Undo">↶</button></div>
-      <div id="bk-ne" class="hidden"><textarea id="bk-nx" rows="3" placeholder="Write a note..."></textarea><div class="bk-nb"><button class="btn" onclick="Book.noteClose()">Cancel</button><button class="btn" id="bk-nd" onclick="Book.noteDel()">Delete</button><button class="btn f" onclick="Book.noteSave()">Save</button></div></div>
-      <div id="bk-np" class="hidden"><div class="bk-nl"></div><div class="bk-nr"><textarea id="bk-ni" rows="2" placeholder="Write a note for this page (only you can see it)"></textarea><button class="btn f" onclick="Book.addNote()">Save</button></div></div>
       <div class="bk-foot"><button class="btn" onclick="Book.pf?.flipPrev()">‹</button><input type="range" id="bk-r" min="1" value="1" oninput="Book.pf?.turnToPage(+this.value-1)"><button class="btn" onclick="Book.pf?.flipNext()">›</button><button class="btn bk-tick" id="bk-tk" onclick="Book.tick()" aria-label="Mark page as read">✓</button><button class="btn bk-cp hidden" id="bk-cp" onclick="Book.copy()" aria-label="Copy">⧉</button></div>`;
     ov.querySelector('b').textContent = o.title; document.body.appendChild(ov); document.body.style.overflow = 'hidden';
     const S = this.S = { name, key:o.key, pages:[], cur:0, read:new Set(), hl:[], hlOn:false, sel:false, zoom:1, timer:null, sv:null };
@@ -81,7 +79,7 @@ const Book = {
     st.addEventListener('touchstart', e => { if(e.touches.length === 2){ d0 = dist(e.touches); z0 = S.zoom; } }, { passive:true });
     st.addEventListener('touchmove', e => { if(e.touches.length === 2 && d0){ e.preventDefault(); const t = e.touches; this.zoom(((dist(t) / d0) * z0) / S.zoom, (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2); } }, { passive:false });
     st.addEventListener('touchend', e => { if(e.touches.length < 2) d0 = 0; }, { passive:true });
-    st.addEventListener('click', e => { if(Date.now() - (S.swiped || 0) < 500 || Date.now() - (S.lpAt || 0) < 700 || e.target.closest('.bk-pin')) return; if(S.zoom > 1.001 || S.sel || S.hlOn || e.target.closest('.bk-rc')) return; const r = st.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
+    st.addEventListener('click', e => { if(Date.now() - (S.swiped || 0) < 500 || Date.now() - (S.lpAt || 0) < 700 || e.target.closest('.bk-tx')) return; if(S.zoom > 1.001 || S.sel || S.hlOn || e.target.closest('.bk-rc')) return; const r = st.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
       if(x < .28) this.pf?.flipPrev(); else if(x > .72) this.pf?.flipNext(); else this.focus(); });
     S.ft = setTimeout(() => this.focus(true), 3500);
     /* swipe left = next page, swipe right = previous page (own handler, works in both directions) */
@@ -99,7 +97,11 @@ const Book = {
   inkSvg(d){ let v = d.querySelector(':scope > .bk-ink'); if(!v){ v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); v.setAttribute('class', 'bk-ink'); v.setAttribute('viewBox', '0 0 1000 1414'); v.setAttribute('preserveAspectRatio', 'none'); d.appendChild(v); } return v; },
   poly(h){ const e = document.createElementNS('http://www.w3.org/2000/svg', 'polyline'); e.setAttribute('points', (h.anchor.pts || []).map(q => (q[0] * 1000).toFixed(1) + ',' + (q[1] * 1414).toFixed(1)).join(' ')); e.setAttribute('class', 'bk-st-' + (h.color || 'yellow')); return e; },
   drawInk(d, i){ if(!d) return; const v = this.inkSvg(d); v.innerHTML = ''; (this.S.hl || []).filter(h => h.page === i && h.kind === 'ink').forEach(h => v.appendChild(this.poly(h))); },
-  drawPins(d, i){ if(!d) return; d.querySelectorAll(':scope > .bk-pin').forEach(x => x.remove()); this.notes(i).filter(h => h.anchor && h.anchor.x != null).forEach(h => { const b = document.createElement('button'); b.className = 'bk-pin'; b.textContent = '📝'; b.style.cssText = `left:${h.anchor.x * 100}%;top:${h.anchor.y * 100}%`; b.onclick = e => { e.stopPropagation(); this.noteOpen(d, i, h.anchor.x, h.anchor.y, h); }; d.appendChild(b); }); },
+  /* notes = plain text written straight on the page (tap and hold to start, tap the text to edit, empty it to delete) */
+  drawPins(d, i){ if(!d) return; const S = this.S; d.querySelectorAll(':scope > .bk-tx').forEach(x => x.remove()); const fs = Math.max(9, d.clientWidth * .034);
+    this.notes(i).forEach((h, n) => { if(S.ne && S.ne.h === h) return; const a = h.anchor || {}, x = a.x != null ? a.x : .06, y = a.y != null ? a.y : Math.min(.9, .03 + n * .05);
+      const t = document.createElement('div'); t.className = 'bk-tx'; t.textContent = a.text || ''; t.style.cssText = `left:${x * 100}%;top:${y * 100}%;max-width:${Math.max(20, 96 - x * 100)}%;font-size:${fs}px`;
+      t.onclick = e => { e.stopPropagation(); this.noteOpen(d, i, x, y, h); }; d.appendChild(t); }); },
   decor(d, i){ this.drawRects(d, i); this.drawInk(d, i); this.drawPins(d, i); },
   pageEl(i){ return document.querySelector(`#bk-book .bk-pg[data-i="${i}"]`); },
   async undoInk(){ const S = this.S, h = (S.undo || []).pop(); if(!h){ toast('Nothing to undo', 'info'); return; } await this.rmHl(h); },
@@ -110,7 +112,7 @@ const Book = {
     const near = (pts, f) => { const k = 1.414; for (let j = 0; j < pts.length; j++) { const a = pts[j], b = pts[j + 1] || a, ax = a[0], ay = a[1] * k, bx = b[0], by = b[1] * k, px = f[0], py = f[1] * k, dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l)) : 0; if (Math.hypot(px - ax - t * dx, py - ay - t * dy) < .035) return true; } return false; };
     const erase = (d, x, y) => { const i = +d.dataset.i, f = frac(d, x, y), hit = (S.hl || []).filter(h => h.page === i && h.kind === 'ink' && near(h.anchor.pts || [], f)); hit.forEach(h => this.rmHl(h)); };
     const cancel = () => { clearTimeout(lp); lp = null; if(tmp){ tmp.remove(); tmp = null; } drawing = false; erasing = false; pts = []; };
-    st.addEventListener('pointerdown', e => { ids.add(e.pointerId); if(ids.size > 1){ cancel(); return; } if(e.target.closest('.bk-pin') || e.target.closest('#bk-ne')) return;
+    st.addEventListener('pointerdown', e => { ids.add(e.pointerId); if(ids.size > 1){ cancel(); return; } if(e.target.closest('.bk-tx')) return;
       pg = pageAt(e.clientX, e.clientY); if(!pg) return;
       if(S.hlOn){ e.preventDefault(); try{ st.setPointerCapture(e.pointerId); }catch(_){}
         if(S.pen === 'erase'){ erasing = true; erase(pg, e.clientX, e.clientY); return; }
@@ -121,7 +123,7 @@ const Book = {
     st.addEventListener('pointermove', e => { if(lp && Math.hypot(e.clientX - lx, e.clientY - ly) > 10){ clearTimeout(lp); lp = null; }
       if(drawing && pg){ const f = frac(pg, e.clientX, e.clientY), l = pts[pts.length - 1]; if(Math.hypot(f[0] - l[0], (f[1] - l[1]) * 1.414) > .004){ pts.push(f); tmp.setAttribute('points', pts.map(q => (q[0] * 1000).toFixed(1) + ',' + (q[1] * 1414).toFixed(1)).join(' ')); } }
       else if(erasing && pg) erase(pg, e.clientX, e.clientY); });
-    const end = async e => { ids.delete(e.pointerId); clearTimeout(lp); lp = null; if(!drawing || !pg){ erasing = false; return; } drawing = false; const d = pg, mine = pts.slice(); if(tmp){ tmp.remove(); tmp = null; } if(mine.length < 2) return;
+    const end = async e => { ids.delete(e.pointerId); clearTimeout(lp); lp = null; if(S.ne && S.ne.ta && Date.now() - (S.lpAt || 0) < 1500){ try{ S.ne.ta.focus(); }catch(_){} } if(!drawing || !pg){ erasing = false; return; } drawing = false; const d = pg, mine = pts.slice(); if(tmp){ tmp.remove(); tmp = null; } if(mine.length < 2) return;
       const xs = mine.map(q => q[0]), ys = mine.map(q => q[1]), w = Math.max(...xs) - Math.min(...xs), h = (Math.max(...ys) - Math.min(...ys)) * 1.414; let out = mine;
       if(w > .06 && h < w * .35){ const y = ys.reduce((a, b) => a + b, 0) / ys.length; out = [[Math.min(...xs), y], [Math.max(...xs), y]]; }       /* a sideways drag becomes a neat straight marker line */
       else if(out.length > 160){ const k = Math.ceil(out.length / 160); out = out.filter((_, i) => i % k === 0 || i === out.length - 1); }
@@ -131,22 +133,24 @@ const Book = {
       if(Cloud.sb) try{ const x = await Cloud.sb.from('material_highlights').insert([row]).select(); if(!x.error && x.data && x.data[0]){ Object.assign(saved, x.data[0]); } }catch(_){} };
     st.addEventListener('pointerup', end); st.addEventListener('pointercancel', e => { ids.delete(e.pointerId); cancel(); }); },
   /* ---- notes: tap and hold on the page; a 📝 pin stays where you pressed ---- */
-  noteOpen(d, i, x, y, h){ const S = this.S; S.ne = { d, i, x, y, h }; const box = $('#bk-ne'); box.classList.remove('hidden'); $('#bk-nx').value = h ? h.anchor.text : ''; $('#bk-nd').style.display = h ? '' : 'none'; setTimeout(() => $('#bk-nx').focus(), 60); },
-  noteClose(){ const b = $('#bk-ne'); if(b) b.classList.add('hidden'); if(this.S) this.S.ne = null; },
-  async noteSave(){ const S = this.S, n = S.ne; if(!n) return; const txt = $('#bk-nx').value.trim(); if(!txt){ if(n.h) return this.noteDel(); return this.noteClose(); }
-    if(n.h){ n.h.anchor = { ...n.h.anchor, text:txt.slice(0, 1000) }; if(Cloud.sb && n.h.id && !String(n.h.id).startsWith('l')) try{ await Cloud.sb.from('material_highlights').update({ anchor:n.h.anchor }).eq('id', n.h.id); }catch(e){} }
-    else { const row = { student_name:S.name, material_key:S.key, page:n.i, kind:'note', anchor:{ text:txt.slice(0, 1000), x:+n.x.toFixed(4), y:+n.y.toFixed(4) }, color:'yellow' }; let saved = { ...row, id:'l' + Date.now() }; S.hl.push(saved);
+  noteOpen(d, i, x, y, h){ const S = this.S; if(S.ne) this.noteClose(); S.ne = { d, i, x, y, h }; this.drawPins(d, i);
+    const w = document.createElement('div'); w.className = 'bk-tx bk-ed'; w.style.cssText = `left:${x * 100}%;top:${y * 100}%;max-width:${Math.max(30, 96 - x * 100)}%`;
+    const ta = document.createElement('textarea'); ta.rows = 1; ta.value = h ? h.anchor.text : ''; ta.placeholder = t('Write here...'); ta.style.fontSize = Math.max(16, d.clientWidth * .034) + 'px';
+    const fit = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; ta.style.width = Math.min(d.clientWidth * (Math.max(30, 96 - x * 100) / 100), Math.max(120, (ta.value.length + 2) * 9)) + 'px'; }; ta.oninput = fit;
+    ta.onkeydown = e => { e.stopPropagation(); if(e.key === 'Escape'){ ta.value = h ? h.anchor.text : ''; ta.blur(); } };
+    ta.onblur = () => setTimeout(() => { if(S.ne && S.ne.el === w) this.noteSave(); }, 120);
+    const dl = document.createElement('button'); dl.className = 'bk-xd'; dl.textContent = '\u2715'; dl.setAttribute('aria-label', 'Delete'); dl.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); }; dl.onclick = e => { e.stopPropagation(); ta.value = ''; this.noteSave(); };
+    w.append(ta, dl); ['pointerdown', 'click'].forEach(k => w.addEventListener(k, e => e.stopPropagation())); d.appendChild(w); S.ne.el = w; S.ne.ta = ta; fit(); S.neFocus = Date.now(); ta.focus(); },
+  noteClose(){ const n = this.S && this.S.ne; if(!n) return; this.S.ne = null; if(n.el) n.el.remove(); this.drawPins(n.d, n.i); },
+  async noteSave(){ const S = this.S, n = S.ne; if(!n) return; const txt = n.ta.value.trim(); S.ne = null; n.el.remove();
+    if(!txt){ if(n.h) await this.delNote(n.h.id); this.drawPins(n.d, n.i); return; }
+    if(n.h){ n.h.anchor = { ...n.h.anchor, text:txt.slice(0, 1000), x:n.x, y:n.y }; if(Cloud.sb && n.h.id && !String(n.h.id).startsWith('l')) try{ await Cloud.sb.from('material_highlights').update({ anchor:n.h.anchor }).eq('id', n.h.id); }catch(e){} }
+    else { const row = { student_name:S.name, material_key:S.key, page:n.i, kind:'note', anchor:{ text:txt.slice(0, 1000), x:+n.x.toFixed(4), y:+n.y.toFixed(4) }, color:'yellow' }; let saved = { ...row, id:'l' + Date.now() }; S.hl.push(saved); this.drawPins(n.d, n.i);
       if(Cloud.sb) try{ const x = await Cloud.sb.from('material_highlights').insert([row]).select(); if(!x.error && x.data && x.data[0]) Object.assign(saved, x.data[0]); }catch(e){} }
-    this.drawPins(n.d, n.i); this.noteUI(); this.noteClose(); toast('Note saved', 'ok'); },
-  async noteDel(){ const n = this.S.ne; if(!n || !n.h) return this.noteClose(); await this.delNote(n.h.id); this.drawPins(n.d, n.i); this.noteClose(); },
-  /* ---- notes: private to the student, one list per page ---- */
+    this.drawPins(n.d, n.i); },
   notes(i){ return (this.S.hl || []).filter(h => h.kind === 'note' && h.page === (i == null ? this.S.cur : i)); },
-  noteUI(){ const S = this.S, b = $('#bk-nt'); if(b){ const n = this.notes().length; b.dataset.n = n || ''; b.classList.toggle('has', !!n); } const p = $('#bk-np'); if(!p || p.classList.contains('hidden')) return;
-    p.querySelector('.bk-nl').innerHTML = this.notes().map(h => `<div class="bk-n"><span>${esc(h.anchor.text)}</span><button onclick="Book.delNote('${h.id}')" aria-label="Delete">✕</button></div>`).join('') || `<div class="bk-n mut">${t('No notes on this page yet.')}</div>`; },
-  noteBox(){ const p = $('#bk-np'); p.classList.toggle('hidden'); if(!p.classList.contains('hidden')){ this.noteUI(); setTimeout(() => $('#bk-ni')?.focus(), 50); } },
-  async addNote(){ const inp = $('#bk-ni'), txt = (inp.value || '').trim(); if(!txt) return; const S = this.S, row = { student_name:S.name, material_key:S.key, page:S.cur, kind:'note', anchor:{ text:txt.slice(0, 1000) }, color:'yellow' };
-    let saved = { ...row, id:'l' + Date.now() }; if(Cloud.sb) try{ const x = await Cloud.sb.from('material_highlights').insert([row]).select(); if(!x.error) saved = x.data[0]; }catch(e){} S.hl.push(saved); inp.value = ''; this.noteUI(); toast('Note saved', 'ok'); },
-  async delNote(id){ if(Cloud.sb && !String(id).startsWith('l')) try{ await Cloud.sb.from('material_highlights').delete().eq('id', id); }catch(e){} this.S.hl = this.S.hl.filter(h => !same(h.id, id)); this.noteUI(); this.drawPins(this.pageEl(this.S.cur), this.S.cur); },
+  noteUI(){},
+  async delNote(id){ if(Cloud.sb && !String(id).startsWith('l')) try{ await Cloud.sb.from('material_highlights').delete().eq('id', id); }catch(e){} this.S.hl = this.S.hl.filter(h => !same(h.id, id)); },
   /* ---- highlights (notes pages): turn on the pencil, select text, pick a colour ---- */
   hlMode(){ const S = this.S; S.hlOn = !S.hlOn; if(S.hlOn){ S.sel = false; S.pen = S.pen || 'yellow'; this.noteClose(); } this.uiSel(); this.pen(S.pen); if(S.hlOn) toast('Pick a colour, then drag on the page to highlight', 'info'); },
   apply(el, i){ (this.S.hl || []).filter(h => h.page === i && (!h.kind || h.kind === 'text')).forEach(h => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n; while((n = w.nextNode())){ const at = n.nodeValue.indexOf(h.anchor.text); if(at < 0) continue; const r = document.createRange(); r.setStart(n, at); r.setEnd(n, at + h.anchor.text.length); const m = document.createElement('mark'); m.className = 'mk ' + (h.color === 'green' ? 'g' : h.color === 'pink' ? 'p' : ''); m.dataset.id = h.id; try{ r.surroundContents(m); }catch(e){} break; } }); },

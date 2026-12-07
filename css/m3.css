@@ -200,3 +200,9 @@ html,body{touch-action:manipulation}
 .bk-nb{display:flex;gap:8px;justify-content:flex-end}
 #bk .bk-pg{-webkit-touch-callout:none}
 #bk-hl.on{background:#c8962e!important;color:#1b1405!important}
+
+/* notes written directly on the page: plain text, no background */
+.bk-tx{position:absolute;z-index:4;color:#1a2a8c;font-weight:600;line-height:1.25;white-space:pre-wrap;word-break:break-word;background:none;cursor:text;padding:0;-webkit-user-select:none;user-select:none}
+.bk-tx.bk-ed{display:flex;align-items:flex-start;gap:4px;z-index:6}
+.bk-tx textarea{background:transparent;border:0;border-bottom:1.5px dashed #c8962e;outline:none;padding:0;margin:0;color:#1a2a8c;font:inherit;font-weight:600;line-height:1.25;resize:none;overflow:hidden;-webkit-user-select:text;user-select:text;box-sizing:content-box}
+.bk-xd{border:0;background:#c0392b;color:#fff;width:20px;height:20px;border-radius:10px;font-size:11px;line-height:1;padding:0;cursor:pointer;flex:none}
