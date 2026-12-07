@@ -50,7 +50,7 @@ const isPractice = n => /^practice\s*•/i.test(String(n || ''));
 const addDays = (s, n) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const norm = s => String(s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
 function download(name, blob){ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1500); }
-const loadJS = src => new Promise((ok, no) => { if(document.querySelector(`script[src="${src}"]`)) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('load failed: ' + src)); document.head.appendChild(s); });
+const _js = {}; const loadJS = src => _js[src] || (_js[src] = new Promise((ok, no) => { if(document.querySelector(`script[src="${src}"]`) && window.__jsdone && window.__jsdone[src]) return ok(); const s = document.createElement('script'); s.src = src; s.onload = () => { (window.__jsdone = window.__jsdone || {})[src] = 1; ok(); }; s.onerror = () => { delete _js[src]; s.remove(); no(new Error('load failed: ' + src)); }; document.head.appendChild(s); }));
 const XLSX_URL = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
 /* read first sheet of an uploaded .xlsx/.csv as rows of strings */
 async function readSheet(file){ await loadJS(XLSX_URL); const wb = XLSX.read(new Uint8Array(await file.arrayBuffer()), { type:'array' }); return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header:1, defval:'' }).map(r => r.map(x => String(x).trim())); }

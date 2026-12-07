@@ -16,25 +16,29 @@ const Book = {
     ov.innerHTML = `<div class="bk-bar"><b></b><span id="bk-n"></span><button class="ib bk-t" onclick="Book.zoom(1/1.3)" aria-label="Zoom out">−</button><button class="ib bk-t" onclick="Book.zoom(1.3)" aria-label="Zoom in">+</button><button class="ib bk-t" id="bk-sel" onclick="Book.selMode()" title="Select / copy text">Aa</button><button class="ib bk-t bk-pen" id="bk-hl" title="Highlighter" aria-label="Highlighter" onclick="Book.hlMode()"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M3 21l1.6-5.4L15.2 5l3.8 3.8L8.4 19.4 3 21zM16.6 3.6l1.5-1.5a1.6 1.6 0 012.3 0l1.5 1.5a1.6 1.6 0 010 2.3l-1.5 1.5-3.8-3.8z"/></svg></button><button class="bk-x" onclick="Book.close()" aria-label="Close">✕</button></div>
       <div class="bk-stage" id="bk-st"><div id="bk-zw"><div id="bk-book"></div></div></div><div id="bk-pal" class="pm hidden">${[['yellow', '#ffe23c'], ['green', '#6edc6e'], ['pink', '#ff82b4'], ['blue', '#6ec8ff']].map(([k, c]) => `<button data-c="${k}" style="background:${c}" onclick="Book.pen('${k}')" aria-label="${k}"></button>`).join('')}<button data-c="erase" onclick="Book.pen('erase')" aria-label="Eraser">⌫</button><button onclick="Book.undoInk()" aria-label="Undo">↶</button></div>
       <div class="bk-foot"><button class="btn" onclick="Book.go(-1)">‹</button><input type="range" id="bk-r" min="1" value="1" oninput="Book.pf?.turnToPage(+this.value-1)"><button class="btn" onclick="Book.go(1)">›</button><button class="btn bk-tick" id="bk-tk" onclick="Book.tick()" aria-label="Mark page as read">✓</button><button class="btn bk-cp hidden" id="bk-cp" onclick="Book.copy()" aria-label="Copy">⧉</button></div>`;
-    ov.querySelector('b').textContent = o.title; document.body.appendChild(ov); document.body.style.overflow = 'hidden';
+    ov.querySelector('b').textContent = o.title; ov.insertAdjacentHTML('beforeend', '<div id="bk-ld"><div class="bk-sp"></div><b id="bk-pc">0%</b><div class="bk-pb"><i id="bk-pbi"></i></div><small id="bk-pt"></small></div>'); document.body.appendChild(ov); document.body.style.overflow = 'hidden';
     const S = this.S = { name, key:o.key, pages:[], cur:0, read:new Set(), hl:[], hlOn:false, sel:false, zoom:1, timer:null, sv:null };
+    this.prog(3, 'Opening…'); const pfP = loadJS(this.CDN.pf); pfP.catch(() => {}); const userP = this.userData(name, o.key); userP.catch(() => {});
     try{
-      let pdfLoaded = false;
+      let pdfLoaded = false; const npdf = o.items.filter(x => x.type === 'pdf').length || 1; let pi = 0;
       for(const it of o.items){
         if(it.type === 'text') this.paginate(it.content).forEach((c, i) => S.pages.push({ t:'html', html:this.md(c), mat:it.id, title:i ? '' : it.title }));
         else if(it.type === 'image') S.pages.push({ t:'img', src:it.url });
-        else if(it.type === 'pdf'){ if(!pdfLoaded){ await loadJS(this.CDN.pdf); pdfjsLib.GlobalWorkerOptions.workerSrc = this.CDN.wk; pdfLoaded = true; }
-          const doc = await pdfjsLib.getDocument({ url:it.url }).promise; for(let n = 1; n <= doc.numPages; n++) S.pages.push({ t:'pdf', doc, n }); }
+        else if(it.type === 'pdf'){ if(!pdfLoaded){ await loadJS(this.CDN.pdf); pdfjsLib.GlobalWorkerOptions.workerSrc = this.CDN.wk; pdfLoaded = true; this.prog(12, 'Loading book…'); }
+          const k0 = pi++, task = pdfjsLib.getDocument({ url:it.url, disableAutoFetch:true, rangeChunkSize:262144 }); task.onProgress = q => { if(q.total) this.prog(12 + 60 * ((k0 + q.loaded / q.total) / npdf), 'Loading book…'); }; const doc = await task.promise; this.prog(12 + 60 * ((k0 + 1) / npdf), 'Loading book…'); for(let n = 1; n <= doc.numPages; n++) S.pages.push({ t:'pdf', doc, n }); }
       }
-      await loadJS(this.CDN.pf);
+      this.prog(75, 'Almost ready…'); await pfP;
     }catch(e){ toast('Could not open the booklet: ' + e.message, 'err'); this.close(); return; }
     if(!S.pages.length){ toast('Nothing to read here yet', 'warn'); this.close(); return; } $('#bk-r').max = S.pages.length;
-    const sv = await this.load(); S.read = new Set(String(sv.read_pages || '').split(',').filter(Boolean).map(Number)); S.cur = Math.min(sv.page || 0, S.pages.length - 1);
-    if(Cloud.sb) try{ const r = await Cloud.sb.from('material_highlights').select('*').eq('student_name', name).eq('material_key', o.key); S.hl = r.data || []; }catch(e){}
+    const ud = await userP; const sv = ud.sv; S.read = new Set(String(sv.read_pages || '').split(',').filter(Boolean).map(Number)); S.cur = Math.min(sv.page || 0, S.pages.length - 1);
+    S.hl = ud.hl; this.prog(88, 'Preparing page…');
     this.gestures(); this.inkInit(); this.build(S.cur);
   },
-  async load(){ const loc = LS.get('bk_' + this.S.name + '_' + this.S.key, null); let best = loc || {};
-    if(Cloud.sb) try{ const { data } = await Cloud.sb.from('reading_progress').select('*').eq('student_name', this.S.name).eq('material_key', this.S.key).maybeSingle(); if(data && (!loc || new Date(data.updated_at) > new Date(loc.t || 0))) best = data; }catch(e){}
+  prog(pc, txt){ const a = $('#bk-pc'); if(!a) return; pc = Math.max(this._pc || 0, Math.min(100, Math.round(pc))); if(pc < 3) pc = 3; this._pc = pc; a.textContent = pc + '%'; $('#bk-pbi').style.width = pc + '%'; if(txt) $('#bk-pt').textContent = t(txt); },
+  async userData(name, key){ const out = { sv:null, hl:[] }; const lz = (async () => { out.sv = await this.load(name, key); })(); const hh = (async () => { if(Cloud.sb) try{ const r = await Cloud.sb.from('material_highlights').select('*').eq('student_name', name).eq('material_key', key); out.hl = r.data || []; }catch(e){} })(); await Promise.all([lz, hh]); return out; },
+  warm(){ try{ loadJS(this.CDN.pf).catch(() => {}); loadJS(this.CDN.pdf).then(() => { try{ pdfjsLib.GlobalWorkerOptions.workerSrc = this.CDN.wk; }catch(_){} }).catch(() => {}); }catch(_){} },
+  async load(name, key){ name = name || this.S.name; key = key || this.S.key; const loc = LS.get('bk_' + name + '_' + key, null); let best = loc || {};
+    if(Cloud.sb) try{ const { data } = await Cloud.sb.from('reading_progress').select('*').eq('student_name', name).eq('material_key', key).maybeSingle(); if(data && (!loc || new Date(data.updated_at) > new Date(loc.t || 0))) best = data; }catch(e){}
     return best; },
   build(start){
     const S = this.S; if(this.pf){ try{ this.pf.destroy(); }catch(e){} this.pf = null; }
@@ -43,7 +47,7 @@ const Book = {
     box.style.width = (por ? pw : pw * 2) + 'px'; box.style.height = ph + 'px'; S.bw = por ? pw : pw * 2; S.bh = ph; this.applyZoom(); box.style.setProperty('--fs', Math.max(11, pw / 28) + 'px');
     S.pages.forEach((p, i) => { const d = document.createElement('div'); d.className = 'bk-pg'; d.dataset.i = i; d.dataset.density = 'soft'; this.fill(d, p, i); box.appendChild(d); });
     const pf = new St.PageFlip(box, { width:pw, height:ph, size:'stretch', minWidth:por ? Math.floor(pw * .8) : 150, maxWidth:2400, disableFlipByClick:true, minHeight:200, maxHeight:2000, showCover:false, usePortrait:por, startPage:start, mobileScrollSupport:false, maxShadowOpacity:.4, flippingTime:600, useMouseEvents:false });
-    pf.loadFromHTML(box.querySelectorAll('.bk-pg')); pf.on('flip', e => this.mark(e.data)); this.pf = pf; setTimeout(() => this.mark(start), 0);
+    pf.loadFromHTML(box.querySelectorAll('.bk-pg')); pf.on('flip', e => this.mark(e.data)); this.pf = pf; const first = this.render(start); setTimeout(() => this.mark(start), 0); Promise.race([first, new Promise(r => setTimeout(r, 6000))]).then(() => { this.prog(100); const l = $('#bk-ld'); if(l){ l.classList.add('out'); setTimeout(() => l.remove(), 350); } });
   },
   fill(d, p, i){
     if(p.t === 'cover') d.innerHTML = `<div class="bk-txt center" style="display:grid;place-content:center;height:100%;background:linear-gradient(160deg,#1f3a73,#2c4d92);color:#fff"><div style="font-size:1.8em;font-weight:700">${esc(p.title)}</div><div style="margin-top:10px;opacity:.8">${esc(p.sub)}</div><div style="margin-top:24px;color:#c8962e">${esc(CFG.ORG)}</div></div>`;
@@ -75,36 +79,46 @@ const Book = {
     if(!txt) return toast('Nothing to copy on this page', 'warn'); try{ await navigator.clipboard.writeText(txt); toast('Copied', 'ok'); }catch(e){ const a = document.createElement('textarea'); a.value = txt; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); toast('Copied', 'ok'); }catch(_){ toast('Could not copy', 'err'); } a.remove(); } },
   /* ---- page turn like a real book: the old page is cut into strips that bend around the spine while the next page waits underneath ---- */
   snapImg(c){ try{ const k = Math.min(1, (this.S.cw * 2) / c.width), t = document.createElement('canvas'); t.width = Math.max(1, Math.round(c.width * k)); t.height = Math.max(1, Math.round(c.height * k)); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height); return t.toDataURL('image/jpeg', .85); }catch(_){ return ''; } },
-  curlStart(dir){ const S = this.S, st = $('#bk-st'), pg = this.pageEl(S.cur), to = S.cur + dir; if(!pg || S.cv) return false;
-    const r = pg.getBoundingClientRect(), sr = st.getBoundingClientRect(), w = r.width, h = r.height, N = 10, sw = w / N, sc = w / (pg.offsetWidth || w); S.cw = w;
-    const src = pg.cloneNode(true); src.querySelectorAll('.bk-tl,.bk-tx,.bk-ed').forEach(x => x.remove());
-    const oc = pg.querySelectorAll('canvas'); src.querySelectorAll('canvas').forEach((c, i) => { const u = oc[i] && this.snapImg(oc[i]); if(!u){ c.remove(); return; } const im = document.createElement('img'); im.src = u; im.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%'; c.replaceWith(im); });
-    Object.assign(src.style, { position:'absolute', left:'0', top:'0', width:(pg.offsetWidth || w) + 'px', height:(pg.offsetHeight || h) + 'px', transform:'none', margin:'0', transformOrigin:'0 0', display:'block' }); src.classList.remove('bk-hide');
+  clone(pg, w, h){ const sc = w / (pg.offsetWidth || w), src = pg.cloneNode(true); src.querySelectorAll('.bk-tl,.bk-tx,.bk-ed').forEach(x => x.remove()); const oc = pg.querySelectorAll('canvas');
+    src.querySelectorAll('canvas').forEach((c, i) => { const u = this.S.snaps && this.S.snaps[i]; if(!u){ c.remove(); return; } const im = document.createElement('img'); im.src = u; im.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%'; c.replaceWith(im); });
+    Object.assign(src.style, { position:'absolute', left:'0', top:'0', width:(pg.offsetWidth || w) + 'px', height:(pg.offsetHeight || h) + 'px', transform:sc !== 1 ? `scale(${sc})` : 'none', margin:'0', transformOrigin:'0 0', display:'block', visibility:'visible' }); return src; },
+  curlStart(dir, sy){ const S = this.S, st = $('#bk-st'), pg = this.pageEl(S.cur), to = S.cur + dir; if(!pg || S.cv) return false;
+    const r = pg.getBoundingClientRect(), sr = st.getBoundingClientRect(), w = r.width, h = r.height; S.cw = w;
+    const yy = sy == null ? .88 : Math.min(1, Math.max(0, (sy - r.top) / h)), corner = yy < .33 || yy > .67, cy = yy < .33 ? 0 : yy > .67 ? h : yy * h;
+    S.snaps = [...pg.querySelectorAll('canvas')].map(c => this.snapImg(c));
     const ov = document.createElement('div'); ov.className = 'bk-curl'; ov.style.cssText = `left:${r.left - sr.left}px;top:${r.top - sr.top}px;width:${w}px;height:${h}px`;
-    const shd = document.createElement('div'); shd.className = 'bk-csh'; shd.style.cssText = dir > 0 ? 'left:0;background:linear-gradient(to right,rgba(0,0,0,.5),rgba(0,0,0,0))' : 'right:0;background:linear-gradient(to left,rgba(0,0,0,.5),rgba(0,0,0,0))'; ov.appendChild(shd);
-    const strips = []; let parent = ov;
-    for(let k = 0; k < N; k++){ const e = document.createElement('div'); e.className = 'bk-cs'; e.style.cssText = `width:${sw}px;height:${h}px;top:${k ? 0 : 0}px;left:${k === 0 ? (dir > 0 ? 0 : w - sw) : (dir > 0 ? sw : -sw)}px;transform-origin:${dir > 0 ? '0' : '100%'} 50%`;
-      const clip = document.createElement('div'); clip.className = 'bk-cc'; clip.style.width = (sw + .8) + 'px'; clip.style.left = dir > 0 ? '0' : '-.8px'; const c = src.cloneNode(true), off = dir > 0 ? sw * k : w - sw * (k + 1);
-      const wrap = document.createElement('div'); wrap.style.cssText = `position:absolute;left:${-off}px;top:0;width:${w}px;height:${h}px;transform-origin:0 0`; c.style.transform = sc !== 1 ? `scale(${sc})` : 'none'; wrap.appendChild(c); clip.appendChild(wrap);
-      const sh = document.createElement('div'); sh.className = 'bk-cd'; clip.appendChild(sh); e.appendChild(clip); parent.appendChild(e); strips.push({ e, sh }); parent = e; }
-    st.appendChild(ov); S.cv = { ov, strips, shd, dir, N, base:S.cur, to, p:0 }; $('#bk-zw').style.visibility = 'visible';
+    const shd = document.createElement('div'), stay = document.createElement('div'), fw = document.createElement('div'), fl = document.createElement('div'), fs = document.createElement('div');
+    shd.className = 'bk-csh'; stay.className = 'bk-cl'; fw.className = 'bk-fw'; fl.className = 'bk-fl'; fs.className = 'bk-fs'; stay.appendChild(this.clone(pg, w, h)); fl.appendChild(this.clone(pg, w, h)); fl.appendChild(fs); fw.appendChild(fl); ov.append(shd, stay, fw);
+    st.appendChild(ov); S.cv = { ov, shd, stay, fw, fl, fs, dir, w, h, cy, corner, to, base:S.cur, p:0, dy:0 };
     try{ this.pf.turnToPage(to); }catch(_){} if(S.cur !== to) this.mark(to); this.setCurl(0); return true; },
-  setCurl(p){ const v = this.S.cv; if(!v) return; v.p = p; const base = p * 92, tot = 52 * Math.sin(Math.PI * Math.min(1, p)), n = v.N; let cum = 0;
-    v.strips.forEach((q, k) => { const c = tot / n * (.4 + 1.2 * (k + .5) / n), a = (k === 0 ? base : 0) + c; cum += a; q.e.style.transform = `rotateY(${-v.dir * a}deg)`; q.sh.style.opacity = Math.min(.55, Math.max(0, (cum - 8) / 170)).toFixed(3); });
-    v.ov.style.opacity = p > .97 ? Math.max(0, (1 - p) / .03).toFixed(2) : 1; v.shd.style.opacity = (Math.sin(Math.PI * Math.min(1, p)) * .9).toFixed(2); v.shd.style.width = (22 + 30 * p) + '%'; },
+  setCurl(p, dy){ const v = this.S.cv; if(!v) return; v.p = p; if(dy != null) v.dy = dy; const { w, h, cy, dir } = v, mx = x => dir > 0 ? x : w - x, hid = 'polygon(0 0,0 0,0 0)';
+    if(p < .004){ v.stay.style.clipPath = 'none'; v.fw.style.display = 'none'; v.shd.style.display = 'none'; return; } v.fw.style.display = ''; v.shd.style.display = '';
+    const Cx = w, Cy = cy, Px = w - 2 * w * Math.min(1.02, p), Py = Math.max(-.3 * h, Math.min(1.3 * h, cy + v.dy * 1.3 + (h / 2 - cy) * Math.min(1, p * 2.2) * (v.corner ? .45 : 0)));
+    let nx = Px - Cx, ny = Py - Cy; const len = Math.hypot(nx, ny) || 1; nx /= len; ny /= len; const Mx = (Cx + Px) / 2, My = (Cy + Py) / 2, f = (x, y) => (x - Mx) * nx + (y - My) * ny;
+    const clip = (poly, sg) => { const out = []; for(let i = 0; i < poly.length; i++){ const a = poly[i], b = poly[(i + 1) % poly.length], fa = sg * f(a[0], a[1]), fb = sg * f(b[0], b[1]); if(fa >= 0) out.push(a); if((fa >= 0) !== (fb >= 0)){ const t = fa / (fa - fb); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } } return out; };
+    const rect = [[0, 0], [w, 0], [w, h], [0, h]], str = poly => poly.length < 3 ? hid : 'polygon(' + poly.map(q => mx(q[0]).toFixed(1) + 'px ' + q[1].toFixed(1) + 'px').join(',') + ')';
+    v.stay.style.clipPath = str(clip(rect, 1)); const fp = clip(rect, -1), fps = str(fp);
+    /* the lifted flap is the free-edge side of the fold, mirrored across the crease */
+    const rnx = dir > 0 ? nx : -nx, rMx = mx(Mx), R00 = 1 - 2 * rnx * rnx, R01 = -2 * rnx * ny, R11 = 1 - 2 * ny * ny, k = 2 * (rMx * rnx + My * ny);
+    v.fl.style.clipPath = fps; v.fl.style.transform = `matrix(${R00.toFixed(5)},${R01.toFixed(5)},${R01.toFixed(5)},${R11.toFixed(5)},${(k * rnx).toFixed(2)},${(k * ny).toFixed(2)})`;
+    /* shading: gradient measured from the crease into the flap (paper back) and onto the page underneath */
+    const dx = -rnx, dy2 = -ny, ang = Math.atan2(dx, -dy2), L = Math.abs(w * Math.sin(ang)) + Math.abs(h * Math.cos(ang)), tm = ((rMx - w / 2) * dx + (My - h / 2) * dy2 + L / 2) / L * 100, px = n => (n / L * 100).toFixed(2), d = (ang * 180 / Math.PI).toFixed(2);
+    const fade = Math.min(1, p * 5);
+    v.fs.style.background = `linear-gradient(${d}deg,rgba(0,0,0,${(.5 * fade).toFixed(2)}) ${tm.toFixed(2)}%,rgba(255,255,255,${(.5 * fade).toFixed(2)}) ${(tm + +px(26)).toFixed(2)}%,rgba(0,0,0,${(.1 * fade).toFixed(2)}) ${(tm + +px(90)).toFixed(2)}%,rgba(0,0,0,${(.2 * fade).toFixed(2)}) 100%),rgba(246,241,230,.76)`;
+    v.shd.style.clipPath = fps; v.shd.style.background = `linear-gradient(${d}deg,rgba(0,0,0,${(.3 * fade).toFixed(2)}) ${tm.toFixed(2)}%,rgba(0,0,0,0) ${(tm + +px(46)).toFixed(2)}%)`; },
   animP(to, ms, done){ const v = this.S.cv; if(!v) return done && done(); const p0 = v.p, t0 = performance.now(), d = Math.max(60, ms * Math.abs(to - p0)); const step = t => { const k = Math.min(1, (t - t0) / d), e = k < .5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k); this.setCurl(p0 + (to - p0) * e); if(k < 1) requestAnimationFrame(step); else done && done(); }; requestAnimationFrame(step); },
   curlEnd(commit){ const S = this.S, v = S.cv; if(!v) return; if(!commit){ try{ this.pf.turnToPage(v.base); }catch(_){} if(S.cur !== v.base) this.mark(v.base); } v.ov.remove(); S.cv = null; },
-  drag(dx, reset){ const S = this.S, zw = $('#bk-zw'), st = $('#bk-st'); if(!zw || !st) return;
+  drag(dx, reset, dy, sy){ const S = this.S, zw = $('#bk-zw'), st = $('#bk-st'); if(!zw || !st) return;
     if(reset){ if(S.cv && !S.busyAnim){ S.busyAnim = true; this.animP(0, 260, () => { S.busyAnim = false; this.curlEnd(false); }); } else if(!S.cv) this.snap(); return; }
     if(S.busyAnim) return;
     if(!S.cv){ const dir = dx < 0 ? 1 : -1, to = S.cur + dir, ok = to >= 0 && to < S.pages.length;
       if(!ok){ const a = Math.min(1, Math.abs(dx) / (st.clientWidth * .85)) * 8; S.ang = a; S.dir = dir; zw.style.transformOrigin = dir > 0 ? '0 50%' : '100% 50%'; zw.style.transform = `perspective(1100px) rotateY(${-dir * a}deg)`; return; }
-      if(!this.curlStart(dir)) return; S.t0 = performance.now(); }
-    const v = S.cv, w = st.clientWidth * .85, mv = v.dir > 0 ? -dx : dx; this.setCurl(Math.max(0, Math.min(1, mv / w))); },
+      if(!this.curlStart(dir, sy)) return; S.t0 = performance.now(); }
+    const v = S.cv, w = st.clientWidth * .9, mv = v.dir > 0 ? -dx : dx; this.setCurl(Math.max(0, Math.min(1, mv / w)), dy || 0); },
   snap(){ const S = this.S, zw = $('#bk-zw'); if(!zw) return; const ang = S.ang || 0, sgn = -(S.dir || 1); zw.style.transform = ''; if(ang > .5 && zw.animate) zw.animate([{ transform:`perspective(1100px) rotateY(${sgn * ang}deg)` }, { transform:`perspective(1100px) rotateY(0deg)` }], { duration:180, easing:'ease-out' }); S.ang = 0; },
   release(dx){ const S = this.S, v = S.cv; if(!v){ this.snap(); return; } const fast = performance.now() - (S.t0 || 0) < 260 && Math.abs(dx) > 40; S.busyAnim = true;
-    if(v.p > .22 || fast) this.animP(1, 320, () => { S.busyAnim = false; this.curlEnd(true); }); else this.animP(0, 300, () => { S.busyAnim = false; this.curlEnd(false); }); },
-  go(dir){ const S = this.S, to = S.cur + dir; if(!this.pf || S.busyAnim || S.cv || to < 0 || to >= S.pages.length) return; if(!this.curlStart(dir)) return; S.busyAnim = true; this.animP(1, 520, () => { S.busyAnim = false; this.curlEnd(true); }); },
+    if(v.p > .25 || fast) this.animP(1.02, 420, () => { S.busyAnim = false; this.curlEnd(true); }); else this.animP(0, 320, () => { S.busyAnim = false; this.curlEnd(false); }); },
+  go(dir){ const S = this.S, to = S.cur + dir; if(!this.pf || S.busyAnim || S.cv || to < 0 || to >= S.pages.length) return; if(!this.curlStart(dir)) return; S.busyAnim = true; this.animP(1.02, 650, () => { S.busyAnim = false; this.curlEnd(true); }); },
   gestures(){ const st = $('#bk-st'), S = this.S; if(!st) return; let d0 = 0, z0 = 1; const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
     st.addEventListener('touchstart', e => { if(e.touches.length === 2){ d0 = dist(e.touches); z0 = S.zoom; } }, { passive:true, capture:true });
     st.addEventListener('touchmove', e => { if(e.touches.length === 2 && d0){ e.preventDefault(); const t = e.touches; this.zoom(((dist(t) / d0) * z0) / S.zoom, (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2); } }, { passive:false, capture:true });
@@ -117,7 +131,7 @@ const Book = {
     const off = () => S.busyAnim || S.zoom > 1.001 || S.sel || S.hlOn || S.ne;
     const sw0 = (x, y) => { sx = x; sy = y; down = true; drag = false; };
     const swm = (x, y, e) => { if(!down || multi || off()) return; const dx = x - sx, dy = y - sy; if(!drag){ if(Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) drag = true; else return; }
-      S.swiped = Date.now(); if(e && e.cancelable) e.preventDefault(); this.drag(dx); };
+      S.swiped = Date.now(); if(e && e.cancelable) e.preventDefault(); this.drag(dx, false, dy, sy); };
     const sw1 = (x, y) => { if(!down) return; down = false; if(!drag) return; drag = false; if(multi || off()) return this.drag(0, true); this.release(x - sx); };
     st.addEventListener('touchstart', e => { if(e.touches.length > 1){ multi = true; if(drag){ drag = false; this.drag(0, true); } } else { multi = false; sw0(e.touches[0].clientX, e.touches[0].clientY); } }, { passive:true, capture:true });
     st.addEventListener('touchmove', e => { if(e.touches.length === 1) swm(e.touches[0].clientX, e.touches[0].clientY, e); }, { passive:false, capture:true });
@@ -210,3 +224,4 @@ const Book = {
 };
 let _bkrz; addEventListener('resize', () => { if(!$('#bk') || !Book.S) return; clearTimeout(_bkrz); _bkrz = setTimeout(() => Book.build(Book.S.cur), 250); });
 addEventListener('keydown', e => { if(!$('#bk')) return; if(e.key === 'ArrowRight') Book.go(1); if(e.key === 'ArrowLeft') Book.go(-1); if(e.key === 'Escape') Book.close(); });
+window.addEventListener('load', () => setTimeout(() => Book.warm(), 3500));
