@@ -13,11 +13,11 @@ const Book = {
   async open(o){
     this.close(); const name = (App.student.name || 'guest');
     const ov = document.createElement('div'); ov.id = 'bk';
-    ov.innerHTML = `<div class="bk-bar"><b></b><span id="bk-n"></span><button class="ib" style="color:#fff" id="bk-hl" title="Highlight mode" onclick="Book.hlMode()">✎</button><button class="bk-x" onclick="Book.close()" aria-label="Close">✕</button></div>
-      <div class="bk-stage"><div id="bk-book"></div></div><div id="bk-pal" class="pm hidden" style="margin:0 14px 6px">${[['y', '#fff3a0'], ['g', '#c8f0c8'], ['p', '#ffd3e6']].map(([k, c]) => `<button style="background:${c}" onclick="Book.hl('${k}')"></button>`).join('')}<button style="background:#fff" onclick="Book.unhl()">✕</button></div>
-      <div class="bk-foot"><button class="btn" onclick="Book.pf?.flipPrev()">‹</button><input type="range" id="bk-r" min="1" value="1" oninput="Book.pf?.turnToPage(+this.value-1)"><button class="btn" onclick="Book.pf?.flipNext()">›</button></div>`;
+    ov.innerHTML = `<div class="bk-bar"><b></b><span id="bk-n"></span><button class="ib bk-t" onclick="Book.zoom(1/1.3)" aria-label="Zoom out">−</button><button class="ib bk-t" onclick="Book.zoom(1.3)" aria-label="Zoom in">+</button><button class="ib bk-t" id="bk-sel" onclick="Book.selMode()" title="Select / copy text">Aa</button><button class="ib" style="color:#fff" id="bk-hl" title="Highlight mode" onclick="Book.hlMode()">✎</button><button class="bk-x" onclick="Book.close()" aria-label="Close">✕</button></div>
+      <div class="bk-stage" id="bk-st"><div id="bk-zw"><div id="bk-book"></div></div></div><div id="bk-pal" class="pm hidden" style="margin:0 14px 6px">${[['y', '#fff3a0'], ['g', '#c8f0c8'], ['p', '#ffd3e6']].map(([k, c]) => `<button style="background:${c}" onclick="Book.hl('${k}')"></button>`).join('')}<button style="background:#fff" onclick="Book.unhl()">✕</button></div>
+      <div class="bk-foot"><button class="btn" onclick="Book.pf?.flipPrev()">‹</button><input type="range" id="bk-r" min="1" value="1" oninput="Book.pf?.turnToPage(+this.value-1)"><button class="btn" onclick="Book.pf?.flipNext()">›</button><button class="btn bk-tick" id="bk-tk" onclick="Book.tick()" aria-label="Mark page as read">✓</button><button class="btn bk-cp hidden" id="bk-cp" onclick="Book.copy()" aria-label="Copy">⧉</button></div>`;
     ov.querySelector('b').textContent = o.title; document.body.appendChild(ov); document.body.style.overflow = 'hidden';
-    const S = this.S = { name, key:o.key, pages:[], cur:0, read:new Set(), hl:[], hlOn:false, timer:null, sv:null };
+    const S = this.S = { name, key:o.key, pages:[], cur:0, read:new Set(), hl:[], hlOn:false, sel:false, zoom:1, timer:null, sv:null };
     try{
       S.pages.push({ t:'cover', title:o.title, sub:o.items.length + ' parts' });
       let pdfLoaded = false;
@@ -32,7 +32,7 @@ const Book = {
     S.pages.push({ t:'end' }); $('#bk-r').max = S.pages.length;
     const sv = await this.load(); S.read = new Set(String(sv.read_pages || '').split(',').filter(Boolean).map(Number)); S.cur = Math.min(sv.page || 0, S.pages.length - 1);
     if(Cloud.sb) try{ const r = await Cloud.sb.from('material_highlights').select('*').eq('student_name', name).eq('material_key', o.key); S.hl = r.data || []; }catch(e){}
-    this.build(S.cur);
+    this.gestures(); this.build(S.cur);
   },
   async load(){ const loc = LS.get('bk_' + this.S.name + '_' + this.S.key, null); let best = loc || {};
     if(Cloud.sb) try{ const { data } = await Cloud.sb.from('reading_progress').select('*').eq('student_name', this.S.name).eq('material_key', this.S.key).maybeSingle(); if(data && (!loc || new Date(data.updated_at) > new Date(loc.t || 0))) best = data; }catch(e){}
@@ -40,8 +40,8 @@ const Book = {
   build(start){
     const S = this.S; if(this.pf){ try{ this.pf.destroy(); }catch(e){} this.pf = null; }
     const box = $('#bk-book'); if(!box) return; box.innerHTML = ''; S.done = new Set();
-    const st = box.parentElement, W = st.clientWidth - 12, H = st.clientHeight - 12, R = 1.414, por = W < 720 || W < H, pw = por ? Math.min(W, H / R) : Math.min(W / 2, H / R), ph = pw * R;
-    box.style.width = (por ? pw : pw * 2) + 'px'; box.style.height = ph + 'px'; box.style.setProperty('--fs', Math.max(11, pw / 28) + 'px');
+    const st = $('#bk-st'), W = st.clientWidth - 12, H = st.clientHeight - 12, R = 1.414, por = W < 720 || W < H, pw = por ? Math.min(W, H / R) : Math.min(W / 2, H / R), ph = pw * R;
+    box.style.width = (por ? pw : pw * 2) + 'px'; box.style.height = ph + 'px'; S.bw = por ? pw : pw * 2; S.bh = ph; this.applyZoom(); box.style.setProperty('--fs', Math.max(11, pw / 28) + 'px');
     S.pages.forEach((p, i) => { const d = document.createElement('div'); d.className = 'bk-pg'; d.dataset.i = i; d.dataset.density = 'soft'; this.fill(d, p, i); box.appendChild(d); });
     const pf = new St.PageFlip(box, { width:pw, height:ph, size:'stretch', minWidth:150, maxWidth:1400, minHeight:200, maxHeight:2000, showCover:true, usePortrait:por, startPage:start, mobileScrollSupport:false, maxShadowOpacity:.4, flippingTime:600, useMouseEvents:!S.hlOn });
     pf.loadFromHTML(box.querySelectorAll('.bk-pg')); pf.on('flip', e => this.mark(e.data)); this.pf = pf; setTimeout(() => this.mark(start), 0);
@@ -52,17 +52,36 @@ const Book = {
     else if(p.t === 'html'){ d.innerHTML = `<div class="bk-txt" data-i="${i}">${p.title ? `<div class="mut" style="margin-bottom:6px">${esc(p.title)}</div>` : ''}${p.html}</div>`; this.apply(d.firstChild, i); }
   },
   async render(k){ const S = this.S, p = S.pages[k]; if(!p || S.done.has(k)) return; S.done.add(k); const d = document.querySelector(`#bk-book .bk-pg[data-i="${k}"]`); if(!d) return;
-    try{ if(p.t === 'img') d.innerHTML = `<img src="${esc(p.src)}" alt="">`; else if(p.t === 'pdf'){ const pg = await p.doc.getPage(p.n), b = pg.getViewport({ scale:1 }), sc = Math.min(3, Math.max(1, (d.clientWidth || 400) * (devicePixelRatio || 1) / b.width)), v = pg.getViewport({ scale:sc }), c = document.createElement('canvas'); c.width = v.width; c.height = v.height; await pg.render({ canvasContext:c.getContext('2d'), viewport:v }).promise; d.appendChild(c); } }catch(e){ S.done.delete(k); } },
+    try{ if(p.t === 'img') d.innerHTML = `<img src="${esc(p.src)}" alt="">`; else if(p.t === 'pdf'){ const pg = await p.doc.getPage(p.n), b = pg.getViewport({ scale:1 }), sc = Math.min(4, Math.max(1, (d.clientWidth || 400) * (devicePixelRatio || 1) * 1.6 / b.width)), v = pg.getViewport({ scale:sc }), c = document.createElement('canvas'); c.width = v.width; c.height = v.height; await pg.render({ canvasContext:c.getContext('2d'), viewport:v }).promise; d.appendChild(c); try{ const k0 = Math.min(d.clientWidth / b.width, d.clientHeight / b.height), vw = b.width * k0, vh = b.height * k0, tl = document.createElement('div'); tl.className = 'bk-tl'; tl.style.cssText = 'width:' + vw + 'px;height:' + vh + 'px;left:' + (d.clientWidth - vw) / 2 + 'px;top:' + (d.clientHeight - vh) / 2 + 'px;'; d.appendChild(tl); const tc = await pg.getTextContent(); await pdfjsLib.renderTextLayer({ textContentSource:tc, container:tl, viewport:pg.getViewport({ scale:k0 }), textDivs:[] }).promise; }catch(e2){} } }catch(e){ S.done.delete(k); } },
   mark(p){
-    const S = this.S; S.cur = p; $('#bk-n').textContent = (p + 1) + ' / ' + S.pages.length; $('#bk-r').value = p + 1; for(let k = p - 1; k <= p + 3; k++) this.render(k);
-    clearTimeout(S.timer); S.timer = setTimeout(() => { S.read.add(p); this.save(); }, 3000);   /* a page counts as read after 3 seconds */
+    const S = this.S; S.cur = p; $('#bk-r').value = p + 1; this.stat(); for(let k = p - 1; k <= p + 3; k++) this.render(k);
     this.save(true);
   },
+  /* the tick: the student marks a page as read (or un-ticks it); the counter shows how many are ticked */
+  stat(){ const S = this.S, on = S.read.has(S.cur); $('#bk-n').textContent = (S.cur + 1) + ' / ' + S.pages.length + ' • ✓ ' + S.read.size; const b = $('#bk-tk'); if(b){ b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } },
+  tick(){ const S = this.S; if(S.read.has(S.cur)) S.read.delete(S.cur); else S.read.add(S.cur); this.stat(); this.save(true); toast(S.read.has(S.cur) ? 'Page marked as read' : 'Tick removed', 'ok'); },
   save(soon){ const S = this.S; clearTimeout(S.sv); S.sv = setTimeout(() => {
-    const row = { student_name:S.name, material_key:S.key, page:S.cur, max_page:Math.max(S.cur, ...S.read), pages_total:S.pages.length, read_pages:[...S.read].join(','), completed:S.read.size >= Math.ceil(S.pages.length * .9), updated_at:new Date().toISOString() };
+    const row = { student_name:S.name, material_key:S.key, page:S.cur, max_page:Math.max(S.cur, 0, ...S.read), pages_total:S.pages.length, read_pages:[...S.read].join(','), completed:S.read.size >= Math.ceil(S.pages.length * .9), updated_at:new Date().toISOString() };
     LS.set('bk_' + S.name + '_' + S.key, { ...row, t:row.updated_at }); if(Cloud.sb && S.name !== 'guest') Cloud.sb.from('reading_progress').upsert(row, { onConflict:'student_name,material_key' }).then(() => {}, () => {}); }, soon ? 1200 : 200); },
+  /* ---- zoom (own zoom inside the reader; the app screens themselves cannot be pinch-zoomed) ---- */
+  applyZoom(){ const S = this.S, box = $('#bk-book'), zw = $('#bk-zw'), st = $('#bk-st'); if(!S || !box || !zw) return; const z = S.zoom || 1;
+    zw.style.width = (S.bw * z) + 'px'; zw.style.height = (S.bh * z) + 'px'; box.style.transformOrigin = '0 0'; box.style.transform = z > 1.001 ? 'scale(' + z + ')' : ''; st.classList.toggle('zm', z > 1.001); },
+  zoom(f, cx, cy){ const S = this.S, st = $('#bk-st'); if(!S || !st) return; const z0 = S.zoom, z = Math.max(1, Math.min(4, z0 * f)); if(Math.abs(z - z0) < 0.001) return;
+    const r = st.getBoundingClientRect(), px = cx == null ? r.width / 2 : cx - r.left, py = cy == null ? r.height / 2 : cy - r.top, ox = (st.scrollLeft + px) / z0, oy = (st.scrollTop + py) / z0;
+    S.zoom = z; this.applyZoom(); st.scrollLeft = ox * z - px; st.scrollTop = oy * z - py; if(z <= 1.001){ st.scrollLeft = 0; st.scrollTop = 0; } },
+  selMode(){ const S = this.S; S.sel = !S.sel; this.uiSel(); toast(S.sel ? 'Select text, then tap ⧉ to copy. Turn off to flip pages by swiping.' : 'Select mode off', 'info'); },
+  uiSel(){ const S = this.S, on = S.sel || S.hlOn; $('#bk').classList.toggle('bk-seln', on); $('#bk-sel').classList.toggle('on', S.sel); $('#bk-cp').classList.toggle('hidden', !on); },
+  async copy(){ const S = this.S; let txt = String(getSelection()).trim(); if(!txt){ const d = document.createElement('div'); const pg = S.pages[S.cur]; d.innerHTML = pg && pg.html || ''; txt = d.innerText.trim(); }
+    if(!txt) return toast('Nothing to copy on this page', 'warn'); try{ await navigator.clipboard.writeText(txt); toast('Copied', 'ok'); }catch(e){ const a = document.createElement('textarea'); a.value = txt; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); toast('Copied', 'ok'); }catch(_){ toast('Could not copy', 'err'); } a.remove(); } },
+  gestures(){ const st = $('#bk-st'), S = this.S; if(!st) return; let d0 = 0, z0 = 1; const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    /* while zoomed or selecting, the page-flip library must not see swipes (they scroll / select instead) */
+    ['mousedown', 'mousemove', 'mouseup', 'touchstart', 'touchmove', 'touchend'].forEach(ev => st.addEventListener(ev, e => { if(S.zoom > 1.001 || S.sel || S.hlOn || (e.touches && e.touches.length > 1)) e.stopPropagation(); }, true));
+    st.addEventListener('touchstart', e => { if(e.touches.length === 2){ d0 = dist(e.touches); z0 = S.zoom; } }, { passive:true });
+    st.addEventListener('touchmove', e => { if(e.touches.length === 2 && d0){ e.preventDefault(); const t = e.touches; this.zoom(((dist(t) / d0) * z0) / S.zoom, (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2); } }, { passive:false });
+    st.addEventListener('touchend', e => { if(e.touches.length < 2) d0 = 0; }, { passive:true });
+    st.addEventListener('wheel', e => { if(e.ctrlKey){ e.preventDefault(); this.zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX, e.clientY); } }, { passive:false }); },
   /* ---- highlights (notes pages): turn on the pencil, select text, pick a colour ---- */
-  hlMode(){ const S = this.S; S.hlOn = !S.hlOn; $('#bk-hl').style.background = S.hlOn ? 'rgba(255,255,255,.3)' : ''; $('#bk-pal').classList.toggle('hidden', !S.hlOn); toast(S.hlOn ? 'Select some text, then pick a colour' : 'Highlight mode off', 'info'); this.build(S.cur); },
+  hlMode(){ const S = this.S; S.hlOn = !S.hlOn; $('#bk-hl').style.background = S.hlOn ? 'rgba(255,255,255,.3)' : ''; $('#bk-pal').classList.toggle('hidden', !S.hlOn); toast(S.hlOn ? 'Select some text, then pick a colour' : 'Highlight mode off', 'info'); this.uiSel(); this.build(S.cur); },
   apply(el, i){ (this.S.hl || []).filter(h => h.page === i).forEach(h => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n; while((n = w.nextNode())){ const at = n.nodeValue.indexOf(h.anchor.text); if(at < 0) continue; const r = document.createRange(); r.setStart(n, at); r.setEnd(n, at + h.anchor.text.length); const m = document.createElement('mark'); m.className = 'mk ' + (h.color === 'green' ? 'g' : h.color === 'pink' ? 'p' : ''); m.dataset.id = h.id; try{ r.surroundContents(m); }catch(e){} break; } }); },
   async hl(c){
     const sel = getSelection(), txt = sel.toString().trim(); if(!txt || sel.rangeCount === 0) return toast('Select some text first', 'warn');

@@ -141,3 +141,23 @@ html[lang=gu] .btn,html[lang=gu] .chip,html[lang=gu] .badge,html[lang=gu] .tabs 
   #s-strip .pf-prog .pf-chips .badge{margin:0;justify-content:center;text-align:center;white-space:nowrap}
 }
 @media(min-width:900px){ #s-strip .pf-prog{margin-left:auto} }
+
+/* ---- reader: zoom, select/copy, tick ---- */
+#bk-st{position:relative;overflow:hidden;-webkit-overflow-scrolling:touch}
+#bk-st.zm{display:block;overflow:auto;touch-action:pan-x pan-y}
+#bk-zw{margin:auto;flex:none}
+#bk-st:not(.zm){display:flex;align-items:center;justify-content:center}
+#bk .bk-txt,#bk .bk-tl{-webkit-user-select:none;user-select:none}
+#bk.bk-seln .bk-txt,#bk.bk-seln .bk-tl,#bk.bk-seln .bk-tl *{-webkit-user-select:text;user-select:text}
+.bk-pg{position:relative}
+.bk-tl{position:absolute;overflow:hidden;line-height:1;color:transparent;pointer-events:none}
+#bk.bk-seln .bk-tl{pointer-events:auto}
+.bk-tl span,.bk-tl br{color:transparent;position:absolute;white-space:pre;cursor:text;transform-origin:0 0}
+.bk-tl ::selection{background:rgba(31,58,115,.35)}
+.bk-t{min-width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:20px;font-weight:700;cursor:pointer}
+.bk-t.on,.bk-tick.on{background:#2e7d32!important;color:#fff!important;border-color:#2e7d32!important}
+.bk-foot .btn.bk-tick,.bk-foot .btn.bk-cp{width:48px}
+
+html,body{touch-action:manipulation}
+#bk,#bk *{touch-action:manipulation}
+@media(max-width:480px){#bk .bk-bar{gap:5px;padding-left:10px;padding-right:8px}#bk .bk-t{min-width:34px;height:34px;font-size:17px}#bk .bk-x{width:36px;height:36px;font-size:17px}#bk .bk-bar .ib{width:34px;height:34px;padding:0}#bk .bk-bar span{font-size:11px;white-space:nowrap}}
