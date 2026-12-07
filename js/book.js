@@ -73,14 +73,18 @@ const Book = {
   uiSel(){ const S = this.S; $('#bk').classList.toggle('bk-seln', !!S.sel); $('#bk').classList.toggle('bk-inking', !!S.hlOn); $('#bk-sel').classList.toggle('on', !!S.sel); $('#bk-hl').classList.toggle('on', !!S.hlOn); $('#bk-cp').classList.toggle('hidden', !S.sel); $('#bk-pal').classList.toggle('hidden', !S.hlOn); },
   async copy(){ const S = this.S; let txt = String(getSelection()).trim(); if(!txt){ const d = document.createElement('div'); const pg = S.pages[S.cur]; d.innerHTML = pg && pg.html || ''; txt = d.innerText.trim(); }
     if(!txt) return toast('Nothing to copy on this page', 'warn'); try{ await navigator.clipboard.writeText(txt); toast('Copied', 'ok'); }catch(e){ const a = document.createElement('textarea'); a.value = txt; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); toast('Copied', 'ok'); }catch(_){ toast('Could not copy', 'err'); } a.remove(); } },
-  go(dir){ const S = this.S, pf = this.pf; if(!pf) return; const to = S.cur + dir; if(to < 0 || to >= S.pages.length) return; try{ dir > 0 ? pf.flipNext() : pf.flipPrev(); }catch(_){}
-    clearTimeout(S.gt); S.gt = setTimeout(() => { if(S.cur !== to){ try{ pf.turnToPage(to); }catch(_){} if(S.cur !== to) this.mark(to); } }, 900); },
+  go(dir){ const S = this.S, pf = this.pf; if(!pf) return; const to = S.cur + dir; if(to < 0 || to >= S.pages.length) return; clearTimeout(S.gt);
+    if(dir > 0){ try{ pf.flipNext(); }catch(_){} clearTimeout(S.gt); S.gt = setTimeout(() => { if(S.cur !== to){ try{ pf.turnToPage(to); }catch(_){} if(S.cur !== to) this.mark(to); } }, 900); return; }
+    /* going back: own page-turn animation (the library's flipPrev is unreliable), then jump to the page */
+    const zw = $('#bk-zw'); try{ pf.turnToPage(to); }catch(_){} if(S.cur !== to) this.mark(to);
+    if(zw && zw.animate && !(matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)){ zw.style.transformOrigin = '0 50%';
+      zw.animate([{ transform:'perspective(1100px) rotateY(-78deg)', filter:'brightness(.55)', opacity:.35 }, { transform:'perspective(1100px) rotateY(-22deg)', filter:'brightness(.85)', opacity:.9, offset:.55 }, { transform:'perspective(1100px) rotateY(0deg)', filter:'brightness(1)', opacity:1 }], { duration:420, easing:'cubic-bezier(.22,.7,.3,1)' }); } },
   gestures(){ const st = $('#bk-st'), S = this.S; if(!st) return; let d0 = 0, z0 = 1; const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
     st.addEventListener('touchstart', e => { if(e.touches.length === 2){ d0 = dist(e.touches); z0 = S.zoom; } }, { passive:true, capture:true });
     st.addEventListener('touchmove', e => { if(e.touches.length === 2 && d0){ e.preventDefault(); const t = e.touches; this.zoom(((dist(t) / d0) * z0) / S.zoom, (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2); } }, { passive:false, capture:true });
     st.addEventListener('touchend', e => { if(e.touches.length < 2) d0 = 0; }, { passive:true, capture:true });
     st.addEventListener('click', e => { if(Date.now() - (S.swiped || 0) < 500 || Date.now() - (S.lpAt || 0) < 700 || e.target.closest('.bk-tx')) return; if(S.zoom > 1.001 || S.sel || S.hlOn || e.target.closest('.bk-rc')) return; const r = st.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
-      if(x < .28) this.go(-1); else if(x > .72) this.go(1); else this.focus(); });
+      this.focus(); });   /* tap only shows / hides the bars; pages change by swipe (or the ‹ › buttons) */
     S.ft = setTimeout(() => this.focus(true), 3500);
     /* swipe left = next page, swipe right = previous page (own handler, works in both directions) */
     let sx = 0, sy = 0, multi = false, down = false;
