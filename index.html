@@ -22,14 +22,19 @@
 <script>
 /* if the screen ever gets zoomed (pinch / double-tap), a tap anywhere brings it back to fit */
 (function(){var m=function(){return document.querySelector('meta[name=viewport]')},base=null,busy=0;
-function zoomed(){return window.visualViewport&&window.visualViewport.scale>1.02}
+function zoomed(){return window.visualViewport&&Math.abs(window.visualViewport.scale-1)>0.02}
 function fit(){if(busy)return;var v=m();if(!v)return;busy=1;base=base||v.getAttribute('content');
  v.setAttribute('content','width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover');
  try{window.scrollTo(0,window.scrollY)}catch(e){}
  setTimeout(function(){v.setAttribute('content',base);busy=0},180)}
 ['touchend','click','pointerup'].forEach(function(n){document.addEventListener(n,function(e){if(zoomed()&&!(e.target.closest&&e.target.closest('#bk')))fit()},{capture:true,passive:true})});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){if(zoomed())setTimeout(function(){if(zoomed())fit()},900)});
-window.__fitNow=fit;})();
+window.__fitNow=fit;
+/* every page load / refresh / return to the tab: start fitted to the device screen */
+function boot(){fit();setTimeout(function(){if(zoomed())fit()},700);setTimeout(function(){if(zoomed())fit()},2000)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+window.addEventListener('pageshow',boot);window.addEventListener('orientationchange',function(){setTimeout(boot,300)});
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&zoomed())fit()});})();
 </script>
 </head><body>
 <div id="eye-ov"></div>
