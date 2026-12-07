@@ -114,7 +114,7 @@ const App = {
   /* ---- student profile + today's progress in ONE card ---- */
   renderStrip(){
     const s = this.student, p = this.progress, ini = s.name ? s.name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() : '?';
-    $('#s-strip').innerHTML = DECO + `<div class="pf-top"><div class="avl dk">${esc(ini)}</div><div class="t"><small>${tr('Student')}</small><b>${esc(s.name || t('Not Set'))}</b><span class="btag">${tr('Batch')} : ${esc(s.batch || '--')}</span></div><button class="btn sm g" onclick="App.openProfile()">${tr('Edit Profile')}</button></div>
+    $('#s-strip').innerHTML = DECO + `<div class="pf-top"><div class="avl dk">${esc(ini)}</div><div class="t"><small>${tr('Student')}</small><b>${esc(s.name || t('Not Set'))}</b><span class="btag">${tr('Batch')} : ${esc(s.batch || '--')}</span></div></div>
       <div class="pf-prog"><div class="ring" style="--p:${p.pct}"><span>${p.pct}%</span></div><div><h2>${t("Today's tasks")}</h2><p>${p.done} / ${p.total} ${tr('complete')}</p><div class="pf-chips"><span class="badge">${p.streak} ${tr('day streak')}</span><span class="badge">${esc(tr(p.grade))} • ${p.pts} ${tr('pts')}</span>${typeof P2 !== 'undefined' && Learn.name() ? P2.chips() : ''}</div></div></div>`;
   },
 
