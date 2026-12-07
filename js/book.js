@@ -14,7 +14,8 @@ const Book = {
     this.close(); const name = (App.student.name || 'guest');
     const ov = document.createElement('div'); ov.id = 'bk';
     ov.innerHTML = `<div class="bk-bar"><b></b><span id="bk-n"></span><button class="ib bk-t" onclick="Book.zoom(1/1.3)" aria-label="Zoom out">−</button><button class="ib bk-t" onclick="Book.zoom(1.3)" aria-label="Zoom in">+</button><button class="ib bk-t" id="bk-sel" onclick="Book.selMode()" title="Select / copy text">Aa</button><button class="ib bk-t" id="bk-nt" onclick="Book.noteBox()" aria-label="Notes">📝</button><button class="ib" style="color:#fff" id="bk-hl" title="Highlight mode" onclick="Book.hlMode()">✎</button><button class="bk-x" onclick="Book.close()" aria-label="Close">✕</button></div>
-      <div class="bk-stage" id="bk-st"><div id="bk-zw"><div id="bk-book"></div></div></div><div id="bk-pal" class="pm hidden" style="margin:0 14px 6px">${[['y', '#fff3a0'], ['g', '#c8f0c8'], ['p', '#ffd3e6']].map(([k, c]) => `<button style="background:${c}" onclick="Book.hl('${k}')"></button>`).join('')}<button style="background:#fff" onclick="Book.unhl()">✕</button></div>
+      <div class="bk-stage" id="bk-st"><div id="bk-zw"><div id="bk-book"></div></div></div><div id="bk-pal" class="pm hidden">${[['yellow', '#ffe23c'], ['green', '#6edc6e'], ['pink', '#ff82b4'], ['blue', '#6ec8ff']].map(([k, c]) => `<button data-c="${k}" style="background:${c}" onclick="Book.pen('${k}')" aria-label="${k}"></button>`).join('')}<button data-c="erase" onclick="Book.pen('erase')" aria-label="Eraser">⌫</button><button onclick="Book.undoInk()" aria-label="Undo">↶</button></div>
+      <div id="bk-ne" class="hidden"><textarea id="bk-nx" rows="3" placeholder="Write a note..."></textarea><div class="bk-nb"><button class="btn" onclick="Book.noteClose()">Cancel</button><button class="btn" id="bk-nd" onclick="Book.noteDel()">Delete</button><button class="btn f" onclick="Book.noteSave()">Save</button></div></div>
       <div id="bk-np" class="hidden"><div class="bk-nl"></div><div class="bk-nr"><textarea id="bk-ni" rows="2" placeholder="Write a note for this page (only you can see it)"></textarea><button class="btn f" onclick="Book.addNote()">Save</button></div></div>
       <div class="bk-foot"><button class="btn" onclick="Book.pf?.flipPrev()">‹</button><input type="range" id="bk-r" min="1" value="1" oninput="Book.pf?.turnToPage(+this.value-1)"><button class="btn" onclick="Book.pf?.flipNext()">›</button><button class="btn bk-tick" id="bk-tk" onclick="Book.tick()" aria-label="Mark page as read">✓</button><button class="btn bk-cp hidden" id="bk-cp" onclick="Book.copy()" aria-label="Copy">⧉</button></div>`;
     ov.querySelector('b').textContent = o.title; document.body.appendChild(ov); document.body.style.overflow = 'hidden';
@@ -32,7 +33,7 @@ const Book = {
     if(!S.pages.length){ toast('Nothing to read here yet', 'warn'); this.close(); return; } $('#bk-r').max = S.pages.length;
     const sv = await this.load(); S.read = new Set(String(sv.read_pages || '').split(',').filter(Boolean).map(Number)); S.cur = Math.min(sv.page || 0, S.pages.length - 1);
     if(Cloud.sb) try{ const r = await Cloud.sb.from('material_highlights').select('*').eq('student_name', name).eq('material_key', o.key); S.hl = r.data || []; }catch(e){}
-    this.gestures(); this.build(S.cur);
+    this.gestures(); this.inkInit(); this.build(S.cur);
   },
   async load(){ const loc = LS.get('bk_' + this.S.name + '_' + this.S.key, null); let best = loc || {};
     if(Cloud.sb) try{ const { data } = await Cloud.sb.from('reading_progress').select('*').eq('student_name', this.S.name).eq('material_key', this.S.key).maybeSingle(); if(data && (!loc || new Date(data.updated_at) > new Date(loc.t || 0))) best = data; }catch(e){}
@@ -49,10 +50,10 @@ const Book = {
   fill(d, p, i){
     if(p.t === 'cover') d.innerHTML = `<div class="bk-txt center" style="display:grid;place-content:center;height:100%;background:linear-gradient(160deg,#1f3a73,#2c4d92);color:#fff"><div style="font-size:1.8em;font-weight:700">${esc(p.title)}</div><div style="margin-top:10px;opacity:.8">${esc(p.sub)}</div><div style="margin-top:24px;color:#c8962e">${esc(CFG.ORG)}</div></div>`;
     else if(p.t === 'end') d.innerHTML = `<div class="bk-txt center" style="display:grid;place-content:center;height:100%"><div style="font-size:1.6em">✔</div><div>End of booklet</div></div>`;
-    else if(p.t === 'html'){ d.innerHTML = `<div class="bk-txt" data-i="${i}">${p.title ? `<div class="mut" style="margin-bottom:6px">${esc(p.title)}</div>` : ''}${p.html}</div>`; this.apply(d.firstChild, i); }
+    else if(p.t === 'html'){ setTimeout(() => this.decor(d, i), 0); d.innerHTML = `<div class="bk-txt" data-i="${i}">${p.title ? `<div class="mut" style="margin-bottom:6px">${esc(p.title)}</div>` : ''}${p.html}</div>`; this.apply(d.firstChild, i); }
   },
   async render(k){ const S = this.S, p = S.pages[k]; if(!p || S.done.has(k)) return; S.done.add(k); const d = document.querySelector(`#bk-book .bk-pg[data-i="${k}"]`); if(!d) return;
-    try{ if(p.t === 'img') d.innerHTML = `<img src="${esc(p.src)}" alt="">`; else if(p.t === 'pdf'){ const pg = await p.doc.getPage(p.n), b = pg.getViewport({ scale:1 }), sc = Math.min(4, Math.max(1, (d.clientWidth || 400) * (devicePixelRatio || 1) * 1.6 / b.width)), v = pg.getViewport({ scale:sc }), c = document.createElement('canvas'); c.width = v.width; c.height = v.height; await pg.render({ canvasContext:c.getContext('2d'), viewport:v }).promise; d.appendChild(c); try{ const k0 = Math.min(d.clientWidth / b.width, d.clientHeight / b.height), vw = b.width * k0, vh = b.height * k0, tl = document.createElement('div'); tl.className = 'bk-tl'; tl.style.cssText = 'width:' + vw + 'px;height:' + vh + 'px;left:' + (d.clientWidth - vw) / 2 + 'px;top:' + (d.clientHeight - vh) / 2 + 'px;'; d.appendChild(tl); const tc = await pg.getTextContent(); await pdfjsLib.renderTextLayer({ textContentSource:tc, container:tl, viewport:pg.getViewport({ scale:k0 }), textDivs:[] }).promise; }catch(e2){} this.drawRects(d, k); } }catch(e){ S.done.delete(k); } },
+    try{ if(p.t === 'img') d.innerHTML = `<img src="${esc(p.src)}" alt="">`; else if(p.t === 'pdf'){ const pg = await p.doc.getPage(p.n), b = pg.getViewport({ scale:1 }), sc = Math.min(4, Math.max(1, (d.clientWidth || 400) * (devicePixelRatio || 1) * 1.6 / b.width)), v = pg.getViewport({ scale:sc }), c = document.createElement('canvas'); c.width = v.width; c.height = v.height; await pg.render({ canvasContext:c.getContext('2d'), viewport:v }).promise; d.appendChild(c); try{ const k0 = Math.min(d.clientWidth / b.width, d.clientHeight / b.height), vw = b.width * k0, vh = b.height * k0, tl = document.createElement('div'); tl.className = 'bk-tl'; tl.style.cssText = 'width:' + vw + 'px;height:' + vh + 'px;left:' + (d.clientWidth - vw) / 2 + 'px;top:' + (d.clientHeight - vh) / 2 + 'px;'; d.appendChild(tl); const tc = await pg.getTextContent(); await pdfjsLib.renderTextLayer({ textContentSource:tc, container:tl, viewport:pg.getViewport({ scale:k0 }), textDivs:[] }).promise; }catch(e2){} this.drawRects(d, k); } this.decor(d, k); }catch(e){ S.done.delete(k); } },
   mark(p){
     const S = this.S; S.cur = p; $('#bk-r').value = p + 1; this.stat(); this.noteUI(); for(let k = p - 1; k <= p + 3; k++) this.render(k);
     this.save(true);
@@ -70,8 +71,8 @@ const Book = {
     const r = st.getBoundingClientRect(), px = cx == null ? r.width / 2 : cx - r.left, py = cy == null ? r.height / 2 : cy - r.top, ox = (st.scrollLeft + px) / z0, oy = (st.scrollTop + py) / z0;
     S.zoom = z; this.applyZoom(); st.scrollLeft = ox * z - px; st.scrollTop = oy * z - py; if(z <= 1.001){ st.scrollLeft = 0; st.scrollTop = 0; } },
   focus(on){ const o = $('#bk'); if(o) o.classList.toggle('bk-focus', on === undefined ? !o.classList.contains('bk-focus') : on); },
-  selMode(){ const S = this.S; S.sel = !S.sel; this.uiSel(); toast(S.sel ? 'Select text, then tap ⧉ to copy. Turn off to flip pages by swiping.' : 'Select mode off', 'info'); },
-  uiSel(){ const S = this.S, on = S.sel || S.hlOn; $('#bk').classList.toggle('bk-seln', on); $('#bk-sel').classList.toggle('on', S.sel); $('#bk-cp').classList.toggle('hidden', !on); },
+  selMode(){ const S = this.S; S.sel = !S.sel; if(S.sel) S.hlOn = false; this.uiSel(); toast(S.sel ? 'Select text, then tap ⧉ to copy. Turn off to flip pages by swiping.' : 'Select mode off', 'info'); },
+  uiSel(){ const S = this.S; $('#bk').classList.toggle('bk-seln', !!S.sel); $('#bk').classList.toggle('bk-inking', !!S.hlOn); $('#bk-sel').classList.toggle('on', !!S.sel); $('#bk-hl').classList.toggle('on', !!S.hlOn); $('#bk-cp').classList.toggle('hidden', !S.sel); $('#bk-pal').classList.toggle('hidden', !S.hlOn); },
   async copy(){ const S = this.S; let txt = String(getSelection()).trim(); if(!txt){ const d = document.createElement('div'); const pg = S.pages[S.cur]; d.innerHTML = pg && pg.html || ''; txt = d.innerText.trim(); }
     if(!txt) return toast('Nothing to copy on this page', 'warn'); try{ await navigator.clipboard.writeText(txt); toast('Copied', 'ok'); }catch(e){ const a = document.createElement('textarea'); a.value = txt; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); toast('Copied', 'ok'); }catch(_){ toast('Could not copy', 'err'); } a.remove(); } },
   gestures(){ const st = $('#bk-st'), S = this.S; if(!st) return; let d0 = 0, z0 = 1; const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
@@ -80,7 +81,7 @@ const Book = {
     st.addEventListener('touchstart', e => { if(e.touches.length === 2){ d0 = dist(e.touches); z0 = S.zoom; } }, { passive:true });
     st.addEventListener('touchmove', e => { if(e.touches.length === 2 && d0){ e.preventDefault(); const t = e.touches; this.zoom(((dist(t) / d0) * z0) / S.zoom, (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2); } }, { passive:false });
     st.addEventListener('touchend', e => { if(e.touches.length < 2) d0 = 0; }, { passive:true });
-    st.addEventListener('click', e => { if(Date.now() - (S.swiped || 0) < 500) return; if(S.zoom > 1.001 || S.sel || S.hlOn || e.target.closest('.bk-rc')) return; const r = st.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
+    st.addEventListener('click', e => { if(Date.now() - (S.swiped || 0) < 500 || Date.now() - (S.lpAt || 0) < 700 || e.target.closest('.bk-pin')) return; if(S.zoom > 1.001 || S.sel || S.hlOn || e.target.closest('.bk-rc')) return; const r = st.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
       if(x < .28) this.pf?.flipPrev(); else if(x > .72) this.pf?.flipNext(); else this.focus(); });
     S.ft = setTimeout(() => this.focus(true), 3500);
     /* swipe left = next page, swipe right = previous page (own handler, works in both directions) */
@@ -92,6 +93,52 @@ const Book = {
     st.addEventListener('mousedown', e => { multi = false; sw0(e.clientX, e.clientY); });
     st.addEventListener('mouseup', e => sw1(e.clientX, e.clientY));
     st.addEventListener('wheel', e => { if(e.ctrlKey){ e.preventDefault(); this.zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX, e.clientY); } }, { passive:false }); },
+
+  /* ---- highlighter pen: pick a colour, drag anywhere on the page (text, photo or scan) ---- */
+  pen(k){ const S = this.S; S.pen = k || 'yellow'; document.querySelectorAll('#bk-pal button[data-c]').forEach(b => b.classList.toggle('on', b.dataset.c === S.pen)); },
+  inkSvg(d){ let v = d.querySelector(':scope > .bk-ink'); if(!v){ v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); v.setAttribute('class', 'bk-ink'); v.setAttribute('viewBox', '0 0 1000 1414'); v.setAttribute('preserveAspectRatio', 'none'); d.appendChild(v); } return v; },
+  poly(h){ const e = document.createElementNS('http://www.w3.org/2000/svg', 'polyline'); e.setAttribute('points', (h.anchor.pts || []).map(q => (q[0] * 1000).toFixed(1) + ',' + (q[1] * 1414).toFixed(1)).join(' ')); e.setAttribute('class', 'bk-st-' + (h.color || 'yellow')); return e; },
+  drawInk(d, i){ if(!d) return; const v = this.inkSvg(d); v.innerHTML = ''; (this.S.hl || []).filter(h => h.page === i && h.kind === 'ink').forEach(h => v.appendChild(this.poly(h))); },
+  drawPins(d, i){ if(!d) return; d.querySelectorAll(':scope > .bk-pin').forEach(x => x.remove()); this.notes(i).filter(h => h.anchor && h.anchor.x != null).forEach(h => { const b = document.createElement('button'); b.className = 'bk-pin'; b.textContent = '📝'; b.style.cssText = `left:${h.anchor.x * 100}%;top:${h.anchor.y * 100}%`; b.onclick = e => { e.stopPropagation(); this.noteOpen(d, i, h.anchor.x, h.anchor.y, h); }; d.appendChild(b); }); },
+  decor(d, i){ this.drawRects(d, i); this.drawInk(d, i); this.drawPins(d, i); },
+  pageEl(i){ return document.querySelector(`#bk-book .bk-pg[data-i="${i}"]`); },
+  async undoInk(){ const S = this.S, h = (S.undo || []).pop(); if(!h){ toast('Nothing to undo', 'info'); return; } await this.rmHl(h); },
+  async rmHl(h){ const S = this.S; if(Cloud.sb && h.id && !String(h.id).startsWith('l')) try{ await Cloud.sb.from('material_highlights').delete().eq('id', h.id); }catch(e){} S.hl = S.hl.filter(z => z !== h); this.drawInk(this.pageEl(h.page), h.page); },
+  inkInit(){ const st = $('#bk-st'), S = this.S, NS = 'http://www.w3.org/2000/svg'; let pg = null, pts = [], tmp = null, lp = null, lx = 0, ly = 0, ids = new Set(), erasing = false, drawing = false;
+    const pageAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest ? el.closest('.bk-pg') : null; };
+    const frac = (d, x, y) => { const r = d.getBoundingClientRect(); return [Math.min(1, Math.max(0, (x - r.left) / r.width)), Math.min(1, Math.max(0, (y - r.top) / r.height))]; };
+    const near = (pts, f) => { const k = 1.414; for (let j = 0; j < pts.length; j++) { const a = pts[j], b = pts[j + 1] || a, ax = a[0], ay = a[1] * k, bx = b[0], by = b[1] * k, px = f[0], py = f[1] * k, dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l)) : 0; if (Math.hypot(px - ax - t * dx, py - ay - t * dy) < .035) return true; } return false; };
+    const erase = (d, x, y) => { const i = +d.dataset.i, f = frac(d, x, y), hit = (S.hl || []).filter(h => h.page === i && h.kind === 'ink' && near(h.anchor.pts || [], f)); hit.forEach(h => this.rmHl(h)); };
+    const cancel = () => { clearTimeout(lp); lp = null; if(tmp){ tmp.remove(); tmp = null; } drawing = false; erasing = false; pts = []; };
+    st.addEventListener('pointerdown', e => { ids.add(e.pointerId); if(ids.size > 1){ cancel(); return; } if(e.target.closest('.bk-pin') || e.target.closest('#bk-ne')) return;
+      pg = pageAt(e.clientX, e.clientY); if(!pg) return;
+      if(S.hlOn){ e.preventDefault(); try{ st.setPointerCapture(e.pointerId); }catch(_){}
+        if(S.pen === 'erase'){ erasing = true; erase(pg, e.clientX, e.clientY); return; }
+        drawing = true; pts = [frac(pg, e.clientX, e.clientY)]; tmp = document.createElementNS(NS, 'polyline'); tmp.setAttribute('class', 'bk-st-' + S.pen); this.inkSvg(pg).appendChild(tmp); return; }
+      if(S.sel) return;
+      lx = e.clientX; ly = e.clientY;                                           /* tap and hold = write a note here */
+      lp = setTimeout(() => { lp = null; S.lpAt = Date.now(); const d = pageAt(lx, ly); if(!d) return; try{ navigator.vibrate && navigator.vibrate(18); }catch(_){} const f = frac(d, lx, ly); this.noteOpen(d, +d.dataset.i, f[0], f[1], null); }, 520); });
+    st.addEventListener('pointermove', e => { if(lp && Math.hypot(e.clientX - lx, e.clientY - ly) > 10){ clearTimeout(lp); lp = null; }
+      if(drawing && pg){ const f = frac(pg, e.clientX, e.clientY), l = pts[pts.length - 1]; if(Math.hypot(f[0] - l[0], (f[1] - l[1]) * 1.414) > .004){ pts.push(f); tmp.setAttribute('points', pts.map(q => (q[0] * 1000).toFixed(1) + ',' + (q[1] * 1414).toFixed(1)).join(' ')); } }
+      else if(erasing && pg) erase(pg, e.clientX, e.clientY); });
+    const end = async e => { ids.delete(e.pointerId); clearTimeout(lp); lp = null; if(!drawing || !pg){ erasing = false; return; } drawing = false; const d = pg, mine = pts.slice(); if(tmp){ tmp.remove(); tmp = null; } if(mine.length < 2) return;
+      const xs = mine.map(q => q[0]), ys = mine.map(q => q[1]), w = Math.max(...xs) - Math.min(...xs), h = (Math.max(...ys) - Math.min(...ys)) * 1.414; let out = mine;
+      if(w > .06 && h < w * .35){ const y = ys.reduce((a, b) => a + b, 0) / ys.length; out = [[Math.min(...xs), y], [Math.max(...xs), y]]; }       /* a sideways drag becomes a neat straight marker line */
+      else if(out.length > 160){ const k = Math.ceil(out.length / 160); out = out.filter((_, i) => i % k === 0 || i === out.length - 1); }
+      out = out.map(q => [+q[0].toFixed(4), +q[1].toFixed(4)]);
+      const row = { student_name:S.name, material_key:S.key, page:+d.dataset.i, kind:'ink', anchor:{ pts:out }, color:S.pen }; let saved = { ...row, id:'l' + Date.now() };
+      S.hl.push(saved); (S.undo = S.undo || []).push(saved); this.drawInk(d, row.page);
+      if(Cloud.sb) try{ const x = await Cloud.sb.from('material_highlights').insert([row]).select(); if(!x.error && x.data && x.data[0]){ Object.assign(saved, x.data[0]); } }catch(_){} };
+    st.addEventListener('pointerup', end); st.addEventListener('pointercancel', e => { ids.delete(e.pointerId); cancel(); }); },
+  /* ---- notes: tap and hold on the page; a 📝 pin stays where you pressed ---- */
+  noteOpen(d, i, x, y, h){ const S = this.S; S.ne = { d, i, x, y, h }; const box = $('#bk-ne'); box.classList.remove('hidden'); $('#bk-nx').value = h ? h.anchor.text : ''; $('#bk-nd').style.display = h ? '' : 'none'; setTimeout(() => $('#bk-nx').focus(), 60); },
+  noteClose(){ const b = $('#bk-ne'); if(b) b.classList.add('hidden'); if(this.S) this.S.ne = null; },
+  async noteSave(){ const S = this.S, n = S.ne; if(!n) return; const txt = $('#bk-nx').value.trim(); if(!txt){ if(n.h) return this.noteDel(); return this.noteClose(); }
+    if(n.h){ n.h.anchor = { ...n.h.anchor, text:txt.slice(0, 1000) }; if(Cloud.sb && n.h.id && !String(n.h.id).startsWith('l')) try{ await Cloud.sb.from('material_highlights').update({ anchor:n.h.anchor }).eq('id', n.h.id); }catch(e){} }
+    else { const row = { student_name:S.name, material_key:S.key, page:n.i, kind:'note', anchor:{ text:txt.slice(0, 1000), x:+n.x.toFixed(4), y:+n.y.toFixed(4) }, color:'yellow' }; let saved = { ...row, id:'l' + Date.now() }; S.hl.push(saved);
+      if(Cloud.sb) try{ const x = await Cloud.sb.from('material_highlights').insert([row]).select(); if(!x.error && x.data && x.data[0]) Object.assign(saved, x.data[0]); }catch(e){} }
+    this.drawPins(n.d, n.i); this.noteUI(); this.noteClose(); toast('Note saved', 'ok'); },
+  async noteDel(){ const n = this.S.ne; if(!n || !n.h) return this.noteClose(); await this.delNote(n.h.id); this.drawPins(n.d, n.i); this.noteClose(); },
   /* ---- notes: private to the student, one list per page ---- */
   notes(i){ return (this.S.hl || []).filter(h => h.kind === 'note' && h.page === (i == null ? this.S.cur : i)); },
   noteUI(){ const S = this.S, b = $('#bk-nt'); if(b){ const n = this.notes().length; b.dataset.n = n || ''; b.classList.toggle('has', !!n); } const p = $('#bk-np'); if(!p || p.classList.contains('hidden')) return;
@@ -99,9 +146,9 @@ const Book = {
   noteBox(){ const p = $('#bk-np'); p.classList.toggle('hidden'); if(!p.classList.contains('hidden')){ this.noteUI(); setTimeout(() => $('#bk-ni')?.focus(), 50); } },
   async addNote(){ const inp = $('#bk-ni'), txt = (inp.value || '').trim(); if(!txt) return; const S = this.S, row = { student_name:S.name, material_key:S.key, page:S.cur, kind:'note', anchor:{ text:txt.slice(0, 1000) }, color:'yellow' };
     let saved = { ...row, id:'l' + Date.now() }; if(Cloud.sb) try{ const x = await Cloud.sb.from('material_highlights').insert([row]).select(); if(!x.error) saved = x.data[0]; }catch(e){} S.hl.push(saved); inp.value = ''; this.noteUI(); toast('Note saved', 'ok'); },
-  async delNote(id){ if(Cloud.sb && !String(id).startsWith('l')) try{ await Cloud.sb.from('material_highlights').delete().eq('id', id); }catch(e){} this.S.hl = this.S.hl.filter(h => !same(h.id, id)); this.noteUI(); },
+  async delNote(id){ if(Cloud.sb && !String(id).startsWith('l')) try{ await Cloud.sb.from('material_highlights').delete().eq('id', id); }catch(e){} this.S.hl = this.S.hl.filter(h => !same(h.id, id)); this.noteUI(); this.drawPins(this.pageEl(this.S.cur), this.S.cur); },
   /* ---- highlights (notes pages): turn on the pencil, select text, pick a colour ---- */
-  hlMode(){ const S = this.S; S.hlOn = !S.hlOn; $('#bk-hl').style.background = S.hlOn ? 'rgba(255,255,255,.3)' : ''; $('#bk-pal').classList.toggle('hidden', !S.hlOn); toast(S.hlOn ? 'Select some text, then pick a colour' : 'Highlight mode off', 'info'); this.uiSel(); this.build(S.cur); },
+  hlMode(){ const S = this.S; S.hlOn = !S.hlOn; if(S.hlOn){ S.sel = false; S.pen = S.pen || 'yellow'; this.noteClose(); } this.uiSel(); this.pen(S.pen); if(S.hlOn) toast('Pick a colour, then drag on the page to highlight', 'info'); },
   apply(el, i){ (this.S.hl || []).filter(h => h.page === i && (!h.kind || h.kind === 'text')).forEach(h => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n; while((n = w.nextNode())){ const at = n.nodeValue.indexOf(h.anchor.text); if(at < 0) continue; const r = document.createRange(); r.setStart(n, at); r.setEnd(n, at + h.anchor.text.length); const m = document.createElement('mark'); m.className = 'mk ' + (h.color === 'green' ? 'g' : h.color === 'pink' ? 'p' : ''); m.dataset.id = h.id; try{ r.surroundContents(m); }catch(e){} break; } }); },
   /* highlights on PDF pages: remember the selected boxes as fractions of the page, draw them again on top */
   drawRects(d, i){ if(!d) return; d.querySelectorAll('.bk-rc').forEach(x => x.remove()); (this.S.hl || []).filter(h => h.page === i && h.kind === 'rect').forEach(h => (h.anchor.rects || []).forEach(q => { const b = document.createElement('i'); b.className = 'bk-rc ' + (h.color || 'yellow'); b.dataset.id = h.id || ''; b.style.cssText = `left:${q[0] * 100}%;top:${q[1] * 100}%;width:${q[2] * 100}%;height:${q[3] * 100}%`;
