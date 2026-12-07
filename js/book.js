@@ -69,7 +69,7 @@ const Book = {
   /* ---- zoom (own zoom inside the reader; the app screens themselves cannot be pinch-zoomed) ---- */
   applyZoom(){ const S = this.S, box = $('#bk-book'), zw = $('#bk-zw'), st = $('#bk-st'); if(!S || !box || !zw) return; const z = S.zoom || 1;
     zw.style.width = (S.bw * z) + 'px'; zw.style.height = (S.bh * z) + 'px'; box.style.transformOrigin = '0 0'; box.style.transform = z > 1.001 ? 'scale(' + z + ')' : ''; st.classList.toggle('zm', z > 1.001); },
-  zoom(f, cx, cy){ const S = this.S, st = $('#bk-st'); if(!S || !st) return; const z0 = S.zoom, z = Math.max(1, Math.min(4, z0 * f)); if(Math.abs(z - z0) < 0.001) return;
+  zoom(f, cx, cy){ const S = this.S, st = $('#bk-st'); if(!S || !st || S.hold || S.nz) return; const z0 = S.zoom, z = Math.max(1, Math.min(4, z0 * f)); if(Math.abs(z - z0) < 0.001) return;
     const r = st.getBoundingClientRect(), px = cx == null ? r.width / 2 : cx - r.left, py = cy == null ? r.height / 2 : cy - r.top, ox = (st.scrollLeft + px) / z0, oy = (st.scrollTop + py) / z0;
     S.zoom = z; this.applyZoom(); st.scrollLeft = ox * z - px; st.scrollTop = oy * z - py; if(z <= 1.001){ st.scrollLeft = 0; st.scrollTop = 0; } },
   focus(on){ const o = $('#bk'); if(o) o.classList.toggle('bk-focus', on === undefined ? !o.classList.contains('bk-focus') : on); },
@@ -120,9 +120,9 @@ const Book = {
     if(v.p > .25 || fast) this.animP(1.02, 420, () => { S.busyAnim = false; this.curlEnd(true); }); else this.animP(0, 320, () => { S.busyAnim = false; this.curlEnd(false); }); },
   go(dir){ const S = this.S, to = S.cur + dir; if(!this.pf || S.busyAnim || S.cv || to < 0 || to >= S.pages.length) return; if(!this.curlStart(dir)) return; S.busyAnim = true; this.animP(1.02, 650, () => { S.busyAnim = false; this.curlEnd(true); }); },
   gestures(){ const st = $('#bk-st'), S = this.S; if(!st) return; let d0 = 0, z0 = 1; const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
-    st.addEventListener('touchstart', e => { if(e.touches.length === 2){ const H = S.hold; if(H && !H.mv && Date.now() - H.at > 250 && !S.nz){ S.nz = { ...H, d0:dist(e.touches) || 1, s0:H.h.anchor.s || 1, s:H.h.anchor.s || 1 }; S.nzAt = Date.now(); d0 = 0; H.t.classList.add('mv'); } else if(!S.nz){ d0 = dist(e.touches); z0 = S.zoom; } } }, { passive:true, capture:true });
+    st.addEventListener('touchstart', e => { if(e.touches.length === 2){ const H = S.hold; if(H && !H.mv && Date.now() - H.at > 250 && !S.nz){ S.nz = { ...H, d0:dist(e.touches) || 1, s0:H.h.anchor.s || 1, s:H.h.anchor.s || 1 }; S.nzAt = Date.now(); d0 = 0; H.t.classList.add('mv'); } else if(H || S.nz){ d0 = 0; }   /* a note is being held: the page zoom stays locked */ else { d0 = dist(e.touches); z0 = S.zoom; } } }, { passive:true, capture:true });
     st.addEventListener('touchmove', e => { if(S.nz && e.touches.length >= 2){ e.preventDefault(); const z = S.nz; z.s = Math.min(5, Math.max(.5, z.s0 * dist(e.touches) / z.d0)); z.t.style.fontSize = z.fs * z.s + 'px'; S.nzAt = Date.now(); return; } if(e.touches.length === 2 && d0){ e.preventDefault(); const t = e.touches; this.zoom(((dist(t) / d0) * z0) / S.zoom, (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2); } }, { passive:false, capture:true });
-    st.addEventListener('touchend', async e => { if(e.touches.length < 2) d0 = 0; const z = S.nz; if(z && e.touches.length < 2){ S.nz = null; S.hold = null; S.nzAt = Date.now(); S.swiped = Date.now(); z.t.classList.remove('mv'); z.h.anchor = { ...z.h.anchor, s:+z.s.toFixed(3) }; if(Cloud.sb && z.h.id && !String(z.h.id).startsWith('l')) try{ await Cloud.sb.from('material_highlights').update({ anchor:z.h.anchor }).eq('id', z.h.id); }catch(_){} this.drawPins(z.d, z.i); } }, { passive:true, capture:true });
+    st.addEventListener('touchend', async e => { if(e.touches.length < 2) d0 = 0; if(e.touches.length === 0 && !S.nz) S.hold = null; const z = S.nz; if(z && e.touches.length < 2){ S.nz = null; S.hold = null; S.nzAt = Date.now(); S.swiped = Date.now(); z.t.classList.remove('mv'); z.h.anchor = { ...z.h.anchor, s:+z.s.toFixed(3) }; if(Cloud.sb && z.h.id && !String(z.h.id).startsWith('l')) try{ await Cloud.sb.from('material_highlights').update({ anchor:z.h.anchor }).eq('id', z.h.id); }catch(_){} this.drawPins(z.d, z.i); } }, { passive:true, capture:true });
     st.addEventListener('click', e => { if(Date.now() - (S.swiped || 0) < 500 || Date.now() - (S.lpAt || 0) < 700 || e.target.closest('.bk-tx')) return; if(S.zoom > 1.001 || S.sel || S.hlOn || e.target.closest('.bk-rc')) return; const r = st.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
       this.focus(); });   /* tap only shows / hides the bars; pages change by swipe (or the ‹ › buttons) */
     S.ft = setTimeout(() => this.focus(true), 3500);
@@ -140,7 +140,7 @@ const Book = {
     st.addEventListener('mousedown', e => { if(e.target.closest && e.target.closest('.bk-tx')){ down = false; return; } multi = false; sw0(e.clientX, e.clientY); }, true);
     st.addEventListener('mousemove', e => { if(e.buttons) swm(e.clientX, e.clientY, e); }, true);
     st.addEventListener('mouseup', e => sw1(e.clientX, e.clientY), true);
-    st.addEventListener('wheel', e => { if(e.ctrlKey){ e.preventDefault(); this.zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX, e.clientY); } }, { passive:false });
+    st.addEventListener('wheel', e => { if(e.ctrlKey && !S.hold){ e.preventDefault(); this.zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX, e.clientY); } }, { passive:false });
     /* while zoomed or selecting, the page-flip library must not see swipes (they scroll / select instead) */
     ['mousedown', 'mousemove', 'mouseup', 'touchstart', 'touchmove', 'touchend'].forEach(ev => st.addEventListener(ev, e => { if(S.zoom > 1.001 || S.sel || S.hlOn || (e.touches && e.touches.length > 1)) e.stopPropagation(); }, true)); },
 
