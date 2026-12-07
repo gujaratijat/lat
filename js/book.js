@@ -15,7 +15,7 @@ const Book = {
     const ov = document.createElement('div'); ov.id = 'bk';
     ov.innerHTML = `<div class="bk-bar"><b></b><span id="bk-n"></span><button class="ib bk-t" onclick="Book.zoom(1/1.3)" aria-label="Zoom out">−</button><button class="ib bk-t" onclick="Book.zoom(1.3)" aria-label="Zoom in">+</button><button class="ib bk-t" id="bk-sel" onclick="Book.selMode()" title="Select / copy text">Aa</button><button class="ib" style="color:#fff" id="bk-hl" title="Highlight mode" onclick="Book.hlMode()">✎</button><button class="bk-x" onclick="Book.close()" aria-label="Close">✕</button></div>
       <div class="bk-stage" id="bk-st"><div id="bk-zw"><div id="bk-book"></div></div></div><div id="bk-pal" class="pm hidden">${[['yellow', '#ffe23c'], ['green', '#6edc6e'], ['pink', '#ff82b4'], ['blue', '#6ec8ff']].map(([k, c]) => `<button data-c="${k}" style="background:${c}" onclick="Book.pen('${k}')" aria-label="${k}"></button>`).join('')}<button data-c="erase" onclick="Book.pen('erase')" aria-label="Eraser">⌫</button><button onclick="Book.undoInk()" aria-label="Undo">↶</button></div>
-      <div class="bk-foot"><button class="btn" onclick="Book.pf?.flipPrev()">‹</button><input type="range" id="bk-r" min="1" value="1" oninput="Book.pf?.turnToPage(+this.value-1)"><button class="btn" onclick="Book.pf?.flipNext()">›</button><button class="btn bk-tick" id="bk-tk" onclick="Book.tick()" aria-label="Mark page as read">✓</button><button class="btn bk-cp hidden" id="bk-cp" onclick="Book.copy()" aria-label="Copy">⧉</button></div>`;
+      <div class="bk-foot"><button class="btn" onclick="Book.go(-1)">‹</button><input type="range" id="bk-r" min="1" value="1" oninput="Book.pf?.turnToPage(+this.value-1)"><button class="btn" onclick="Book.go(1)">›</button><button class="btn bk-tick" id="bk-tk" onclick="Book.tick()" aria-label="Mark page as read">✓</button><button class="btn bk-cp hidden" id="bk-cp" onclick="Book.copy()" aria-label="Copy">⧉</button></div>`;
     ov.querySelector('b').textContent = o.title; document.body.appendChild(ov); document.body.style.overflow = 'hidden';
     const S = this.S = { name, key:o.key, pages:[], cur:0, read:new Set(), hl:[], hlOn:false, sel:false, zoom:1, timer:null, sv:null };
     try{
@@ -73,24 +73,26 @@ const Book = {
   uiSel(){ const S = this.S; $('#bk').classList.toggle('bk-seln', !!S.sel); $('#bk').classList.toggle('bk-inking', !!S.hlOn); $('#bk-sel').classList.toggle('on', !!S.sel); $('#bk-hl').classList.toggle('on', !!S.hlOn); $('#bk-cp').classList.toggle('hidden', !S.sel); $('#bk-pal').classList.toggle('hidden', !S.hlOn); },
   async copy(){ const S = this.S; let txt = String(getSelection()).trim(); if(!txt){ const d = document.createElement('div'); const pg = S.pages[S.cur]; d.innerHTML = pg && pg.html || ''; txt = d.innerText.trim(); }
     if(!txt) return toast('Nothing to copy on this page', 'warn'); try{ await navigator.clipboard.writeText(txt); toast('Copied', 'ok'); }catch(e){ const a = document.createElement('textarea'); a.value = txt; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); toast('Copied', 'ok'); }catch(_){ toast('Could not copy', 'err'); } a.remove(); } },
+  go(dir){ const S = this.S, pf = this.pf; if(!pf) return; const to = S.cur + dir; if(to < 0 || to >= S.pages.length) return; try{ dir > 0 ? pf.flipNext() : pf.flipPrev(); }catch(_){}
+    clearTimeout(S.gt); S.gt = setTimeout(() => { if(S.cur !== to){ try{ pf.turnToPage(to); }catch(_){} if(S.cur !== to) this.mark(to); } }, 900); },
   gestures(){ const st = $('#bk-st'), S = this.S; if(!st) return; let d0 = 0, z0 = 1; const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
-    /* while zoomed or selecting, the page-flip library must not see swipes (they scroll / select instead) */
-    ['mousedown', 'mousemove', 'mouseup', 'touchstart', 'touchmove', 'touchend'].forEach(ev => st.addEventListener(ev, e => { if(S.zoom > 1.001 || S.sel || S.hlOn || (e.touches && e.touches.length > 1)) e.stopPropagation(); }, true));
-    st.addEventListener('touchstart', e => { if(e.touches.length === 2){ d0 = dist(e.touches); z0 = S.zoom; } }, { passive:true });
-    st.addEventListener('touchmove', e => { if(e.touches.length === 2 && d0){ e.preventDefault(); const t = e.touches; this.zoom(((dist(t) / d0) * z0) / S.zoom, (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2); } }, { passive:false });
-    st.addEventListener('touchend', e => { if(e.touches.length < 2) d0 = 0; }, { passive:true });
+    st.addEventListener('touchstart', e => { if(e.touches.length === 2){ d0 = dist(e.touches); z0 = S.zoom; } }, { passive:true, capture:true });
+    st.addEventListener('touchmove', e => { if(e.touches.length === 2 && d0){ e.preventDefault(); const t = e.touches; this.zoom(((dist(t) / d0) * z0) / S.zoom, (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2); } }, { passive:false, capture:true });
+    st.addEventListener('touchend', e => { if(e.touches.length < 2) d0 = 0; }, { passive:true, capture:true });
     st.addEventListener('click', e => { if(Date.now() - (S.swiped || 0) < 500 || Date.now() - (S.lpAt || 0) < 700 || e.target.closest('.bk-tx')) return; if(S.zoom > 1.001 || S.sel || S.hlOn || e.target.closest('.bk-rc')) return; const r = st.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
-      if(x < .28) this.pf?.flipPrev(); else if(x > .72) this.pf?.flipNext(); else this.focus(); });
+      if(x < .28) this.go(-1); else if(x > .72) this.go(1); else this.focus(); });
     S.ft = setTimeout(() => this.focus(true), 3500);
     /* swipe left = next page, swipe right = previous page (own handler, works in both directions) */
     let sx = 0, sy = 0, multi = false, down = false;
     const sw0 = (x, y) => { sx = x; sy = y; down = true; }, sw1 = (x, y) => { if(!down) return; down = false; if(multi || S.zoom > 1.001 || S.sel || S.hlOn) return; const dx = x - sx, dy = y - sy;
-      if(Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4){ S.swiped = Date.now(); if(dx < 0) this.pf?.flipNext(); else this.pf?.flipPrev(); } };
-    st.addEventListener('touchstart', e => { if(e.touches.length > 1) multi = true; else { multi = false; sw0(e.touches[0].clientX, e.touches[0].clientY); } }, { passive:true });
-    st.addEventListener('touchend', e => { if(e.touches.length === 0 && e.changedTouches.length) sw1(e.changedTouches[0].clientX, e.changedTouches[0].clientY); }, { passive:true });
-    st.addEventListener('mousedown', e => { multi = false; sw0(e.clientX, e.clientY); });
-    st.addEventListener('mouseup', e => sw1(e.clientX, e.clientY));
-    st.addEventListener('wheel', e => { if(e.ctrlKey){ e.preventDefault(); this.zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX, e.clientY); } }, { passive:false }); },
+      if(Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4){ S.swiped = Date.now(); this.go(dx < 0 ? 1 : -1); } };
+    st.addEventListener('touchstart', e => { if(e.touches.length > 1) multi = true; else { multi = false; sw0(e.touches[0].clientX, e.touches[0].clientY); } }, { passive:true, capture:true });
+    st.addEventListener('touchend', e => { if(e.touches.length === 0 && e.changedTouches.length) sw1(e.changedTouches[0].clientX, e.changedTouches[0].clientY); }, { passive:true, capture:true });
+    st.addEventListener('mousedown', e => { multi = false; sw0(e.clientX, e.clientY); }, true);
+    st.addEventListener('mouseup', e => sw1(e.clientX, e.clientY), true);
+    st.addEventListener('wheel', e => { if(e.ctrlKey){ e.preventDefault(); this.zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX, e.clientY); } }, { passive:false });
+    /* while zoomed or selecting, the page-flip library must not see swipes (they scroll / select instead) */
+    ['mousedown', 'mousemove', 'mouseup', 'touchstart', 'touchmove', 'touchend'].forEach(ev => st.addEventListener(ev, e => { if(S.zoom > 1.001 || S.sel || S.hlOn || (e.touches && e.touches.length > 1)) e.stopPropagation(); }, true)); },
 
   /* ---- highlighter pen: pick a colour, drag anywhere on the page (text, photo or scan) ---- */
   pen(k){ const S = this.S; S.pen = k || 'yellow'; document.querySelectorAll('#bk-pal button[data-c]').forEach(b => b.classList.toggle('on', b.dataset.c === S.pen)); },
