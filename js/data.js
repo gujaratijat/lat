@@ -1,7 +1,7 @@
 /* data.js - shared helpers used by every page file: database access, formatting, small UI builders */
 const DB = {
   err:{}, _m:new Map(),   /* short memory cache: opening tabs again within 20 s is instant; any write clears it */
-  _fresh(k, fn){ const h = this._m.get(k); if(h && Date.now() - h.t < 20000) return h.p; const p = fn().catch(e => { this._m.delete(k); throw e; }); this._m.set(k, { t:Date.now(), p }); return p; },
+  _fresh(k, fn){ const h = this._m.get(k); if(h && Date.now() - h.t < 45000) return h.p; const p = fn().catch(e => { this._m.delete(k); throw e; }); this._m.set(k, { t:Date.now(), p }); return p; },
   _bust(){ this._m.clear(); },
   /* read a table (falls back to the last copy saved on this device when offline) */
   get(table, o = {}){ if(!Cloud.sb || o.nocache || (o.f && !o.key)) return this._get(table, o); return this._fresh('g|' + table + '|' + (o.key || '') + '|' + (o.cols || '') + '|' + (o.order || '') + '|' + (o.limit || '') + '|' + (o.f ? o.f.toString() : ''), () => this._get(table, o)); },

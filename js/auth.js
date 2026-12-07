@@ -58,5 +58,5 @@ const Auth = {
     const c = await Cloud.sb.auth.signInWithPassword({ email:this.user.email, password:cur }); if(c.error) throw new Error('Current password is wrong');
     const { error } = await Cloud.sb.auth.updateUser({ password:nw }); if(error) throw error;
   },
-  async logout(){ try{ await Cloud.sb?.auth.signOut(); }catch(e){} this.apply(null); }
+  async logout(){ try{ App.snapClear(); }catch(e){} try{ await Cloud.sb?.auth.signOut(); }catch(e){} this.apply(null); }
 };
