@@ -19,6 +19,18 @@
 <style>body:not(.ready){opacity:0}body{transition:opacity .2s}</style>
 <script>setTimeout(function(){document.body.classList.add("ready")},3500)</script>
 <script>["gesturestart","gesturechange","gestureend"].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault()},{passive:false})});</script>
+<script>
+/* if the screen ever gets zoomed (pinch / double-tap), a tap anywhere brings it back to fit */
+(function(){var m=function(){return document.querySelector('meta[name=viewport]')},base=null,busy=0;
+function zoomed(){return window.visualViewport&&window.visualViewport.scale>1.02}
+function fit(){if(busy)return;var v=m();if(!v)return;busy=1;base=base||v.getAttribute('content');
+ v.setAttribute('content','width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover');
+ try{window.scrollTo(0,window.scrollY)}catch(e){}
+ setTimeout(function(){v.setAttribute('content',base);busy=0},180)}
+['touchend','click','pointerup'].forEach(function(n){document.addEventListener(n,function(e){if(zoomed()&&!(e.target.closest&&e.target.closest('#bk')))fit()},{capture:true,passive:true})});
+if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){if(zoomed())setTimeout(function(){if(zoomed())fit()},900)});
+window.__fitNow=fit;})();
+</script>
 </head><body>
 <div id="eye-ov"></div>
 
