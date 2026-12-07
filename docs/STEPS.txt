@@ -1,6 +1,6 @@
 BHARAT EDUCATION CENTER - PORTAL: STEP BY STEP GUIDE (naya Supabase project)
 ==========================================================================
-Project : https://tnlaaamyepwdvylgispj.supabase.co        Function : swift-api
+Project : https://imuqbavvaexyryaetdzo.supabase.co        Function : swift-api
 Site    : GitHub Pages  (repo gujaratijat/lat)
 
 STEP 1 - FILES GITHUB PAR DAALO

@@ -5,7 +5,7 @@ Goal: students ko English bahut easy tarike se sikhana; teacher ke liye portal e
 
 ## Stack
 - Vanilla JS (classic scripts, no build step), static site on GitHub Pages: https://gujaratijat.github.io/lat/
-- Supabase project `tnlaaamyepwdvylgispj` (URL/key in js/config.js), edge function `swift-api` (Verify JWT OFF) from supabase/functions/bec-auth/index.ts
+- Supabase project `imuqbavvaexyryaetdzo` (URL/key in js/config.js), edge function `swift-api` (Verify JWT OFF) from supabase/functions/bec-auth/index.ts
 - PWA (sw.js, manifest) + Android WebView project in android/
 
 ## Rules for code
