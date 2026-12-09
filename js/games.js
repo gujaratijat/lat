@@ -22,7 +22,7 @@ const GM = {
   build(kind, d, topic, sub, n){
     const m = x => same(x.topic_id, topic) && (!sub || same(x.sub_topic_id, sub)), pool = d.words.filter(m), qs = [];
     const dis = (w, key) => { const seen = new Set([norm(w[key])]), out = []; for(const x of [...shuffle(pool), ...shuffle(d.words)]){ const v = String(x[key] || '').trim(); if(!v || seen.has(norm(v))) continue; seen.add(norm(v)); out.push(v); if(out.length === 2) break; } return out; };
-    const mk = (w, k, q, key, extra = {}) => { const dd = dis(w, key); if(dd.length < 2) return null; const right = String(w[key]).trim(), opts = shuffle([right, ...dd]); return { k, q, opts, a:opts.indexOf(right), wid:w.id, word:w.word, audio:w.audio_url || '', ...extra }; };
+    const mk = (w, k, q, key, extra = {}) => { const dd = dis(w, key); if(dd.length < 2) return null; const right = String(w[key]).trim(), opts = shuffle([right, ...dd]); return { k, q, opts, a: opts.findIndex(x => String(x).trim() === String(right).trim()), wid:w.id, word:w.word, audio:w.audio_url || '', ...extra }; };
     if(kind === 'meaning') shuffle(pool.filter(w => String(w.meaning_gu || '').trim())).forEach(w => { const q = mk(w, 'meaning', w.word, 'meaning_gu', { hint:w.pron_gu || '' }); if(q) qs.push(q); });
     if(kind === 'listen') shuffle(pool).forEach(w => { const q = mk(w, 'listen', '', 'word'); if(q) qs.push(q); });
     if(kind === 'gap'){
