@@ -9,7 +9,12 @@ const App = {
     teacher:[['dash', 'Dashboard'], ['students', 'Students'], ['attendance', 'Attendance'], ['material', 'Chapters'], ['tests', 'Tests'], ['reports', 'Reports'], ['learning', 'Analytics'], ['games', 'Games'], ['retakes', 'Retakes'], ['settings', 'Settings']]
   },
   /* student bottom bar: Home, Study, round Learn button, Tests, Results, Profile */
-  NAV:[['daily', 'Home', 'home'], ['study', 'Study', 'book'], ['learn', 'Learn', 'bolt'], ['tests', 'Tests', 'quiz'], ['results', 'Results', 'chart'], ['status', 'Profile', 'person']],
+  NAV:[['daily', 'Home', 'home'], ['learn', 'Learn', 'bolt'], ['tests', 'Tests', 'quiz'], ['status', 'Profile', 'person']],
+  /* pages that live under a bottom tab: the tab stays lit, and a small switch at the top moves between the pair */
+  NAVOF:{ study:'learn', games:'learn', results:'tests' },
+  PAIRS:{ learn:[['learn', 'Learn'], ['study', 'Study']], study:[['learn', 'Learn'], ['study', 'Study']], tests:[['tests', 'Tests'], ['results', 'Results']], results:[['tests', 'Tests'], ['results', 'Results']] },
+  sg(k){ this.open('student', k); },
+  navKey(k){ return this.NAVOF[k] || k; },
   pages:{ student:{}, teacher:{} },
   reg(role, name, fn){ this.pages[role][name] = fn; if(this.role === role && this.tab[role] === name) this.render(); },
 
@@ -48,7 +53,7 @@ const App = {
     n.querySelectorAll('[data-t]').forEach(x => x.textContent = t(x.dataset.t));
     if(b && ind && b.offsetWidth){ ind.style.opacity = 1; ind.style.width = (b.offsetWidth - 6) + 'px'; ind.style.transform = `translateX(${b.offsetLeft + 3}px)`; } else if(ind) ind.style.opacity = 0;
   },
-  navMove(){ if(this.role === 'student') this.navSet($('#s-nav'), this.sel || this.tab.student); else this.navSet($('#t-nav'), this.NAVT.some(x => x[0] === this.tab.teacher) ? this.tab.teacher : '__more'); },
+  navMove(){ if(this.role === 'student') this.navSet($('#s-nav'), this.navKey(this.sel || this.tab.student)); else this.navSet($('#t-nav'), this.NAVT.some(x => x[0] === this.tab.teacher) ? this.tab.teacher : '__more'); },
   NAVT:[['dash', 'Home', 'home'], ['students', 'Students', 'person'], ['tests', 'Tests', 'quiz'], ['reports', 'Reports', 'chart'], ['__more', 'More', 'dots']],
 
   /* ---- teacher: Quick add (+) and More sheets ---- */
@@ -133,6 +138,7 @@ const App = {
     try{ html = fn ? await fn() : this.placeholder(t(lab)); }
     catch(e){ console.error(e); html = `<div class="card ph">${ic('info')}<h3>${esc(t(lab))}</h3><p>${esc(e.message || e)}</p></div>`; }
     if(id !== this._pid) return;                      /* a newer tab was opened meanwhile: drop this old result */
+    if(role === 'student' && this.PAIRS[name]) html = subtabs(this.PAIRS[name].map(([k, l]) => [k, t(l)]), name, 'App.sg') + html;
     this._html[key] = html; try{ if(html.length < 120000) localStorage.setItem(sk, html); }catch(e){ this.snapClear(); }
     if(prev && html === prev) return;                 /* nothing changed */
     const a = document.activeElement;                 /* do not wipe what the person is typing */
@@ -146,7 +152,7 @@ const App = {
     $('#stu-btn').classList.toggle('active', stu); $('#tch-btn').classList.toggle('active', !stu);
     if(stu){
       this.renderStrip();
-      this.navBuild($('#s-nav'), this.NAV, k => `App.open('student','${k}')`); this.sel = this.tab.student; this.navSet($('#s-nav'), this.sel);
+      this.navBuild($('#s-nav'), this.NAV, k => `App.open('student','${k}')`); this.sel = this.tab.student; this.navSet($('#s-nav'), this.navKey(this.sel));
       this.paint($('#s-page'), 'student');
     }else{
       $('#t-tabs').innerHTML = this.TABS.teacher.filter(x => x[0] !== 'settings' && x[0] !== 'attendance').map(([k, l]) => `<button class="${this.tab.teacher === k ? 'on' : ''}" onclick="App.open('teacher','${k}')">${t(l)}</button>`).join('');
