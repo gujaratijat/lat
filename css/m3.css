@@ -248,3 +248,23 @@ html,body{touch-action:manipulation}
 
 /* zoomed page: our own finger panning (the stage itself never shows scrollbars) */
 #bk .bk-stage.zm{display:block;overflow:hidden;touch-action:none}
+
+/* Reports list on phones: one tidy card per attempt
+   student ........ status | test | date . batch | score  %  grade | buttons (right) */
+@media(max-width:600px){
+  .tbl.rp,.tbl.rp tbody{display:block;width:100%}
+  .tbl.rp tbody tr{display:grid;grid-template-columns:auto auto 1fr auto;grid-template-areas:"stu stu stu st" "test test test test" "date batch batch batch" "score pct grade grade" "act act act act";align-items:center;column-gap:10px;row-gap:4px;padding:12px}
+  .tbl.rp td{display:block;padding:0;text-align:left;justify-content:flex-start;min-width:0}
+  .tbl.rp td::before{content:none}
+  .tbl.rp .c-stu{grid-area:stu;font-size:15px}
+  .tbl.rp .c-st{grid-area:st}
+  .tbl.rp .c-test{grid-area:test;color:var(--onv);font-size:13px;line-height:1.3}
+  .tbl.rp .c-date{grid-area:date;font-size:12px;color:var(--onv)}
+  .tbl.rp .c-batch{grid-area:batch;font-size:12px;color:var(--onv)}
+  .tbl.rp .c-batch::before{content:"\00b7\00a0"}
+  .tbl.rp .c-score{grid-area:score;font-size:13px;font-weight:700;margin-top:4px}
+  .tbl.rp .c-pct{grid-area:pct;font-size:18px;margin-top:4px}
+  .tbl.rp .c-grade{grid-area:grade;margin-top:4px;font-weight:700;color:var(--onv)}
+  .tbl.rp .c-act{grid-area:act;margin-top:6px}
+  .tbl.rp .acts2{display:flex;gap:6px;justify-content:flex-end}
+}
